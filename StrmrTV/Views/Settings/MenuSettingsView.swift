@@ -9,7 +9,7 @@ struct MenuSettingsView: View {
     @ObservedObject private var menuStyle = MenuStyleStore.shared
 
     var body: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle("Menu")
             Section {
                 OverridePicker("Menu Style", selection: $menuStyle.choice, options: MenuStyle.allCases,

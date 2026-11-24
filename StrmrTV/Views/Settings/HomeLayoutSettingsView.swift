@@ -9,7 +9,7 @@ struct HomeLayoutSettingsView: View {
     @ObservedObject private var upcoming = UpcomingSettingsStore.shared
 
     var body: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle("Home Layout")
             styleSection
             Section {

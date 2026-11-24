@@ -13,7 +13,7 @@ struct HiddenItemsSettingsView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle("Hidden Items")
             Section {
                 switch model.continueState {

@@ -81,7 +81,7 @@ struct ChoiceRow<Value: Hashable>: View {
         @Environment(\.dismiss) private var dismiss
 
         var body: some View {
-            Form {
+            SettingsForm {
                 SettingsPageTitle(title)
                 Section {
                     ForEach(rows) { row in

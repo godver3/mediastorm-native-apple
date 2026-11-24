@@ -105,7 +105,7 @@ struct DetailsButtonsSheet: View {
             Text("Customize Buttons").font(.system(size: 52, weight: .bold))
             Text("Choose where each button goes: in the row on the details page, or listed in More Options. Play and More Options always stay in the row. Saved on this Apple TV for this profile.")
                 .font(.system(size: 26)).foregroundStyle(.secondary)
-            Form {
+            SettingsForm {
                 ForEach(DetailsView.DetailsAction.customizable.filter { !hidden.contains($0) }, id: \.self) { action in
                     let inRow = store.inRow(action)
                     Button { store.setInRow(action, !inRow) } label: {

@@ -22,7 +22,7 @@ struct SportsPreferencesView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle("Follow Teams and Competitions")
             if let message = editor.message { Text(message).foregroundStyle(.secondary) }
             if editor.loading {

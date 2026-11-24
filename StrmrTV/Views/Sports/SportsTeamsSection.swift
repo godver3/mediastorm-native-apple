@@ -51,7 +51,7 @@ struct SportsAddTeamView: View {
     @ObservedObject var editor: SportsPreferencesEditor
 
     var body: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle("Add Team")
             let preferences = editor.envelope?.preferences
             ForEach(SportsTeamFollows.teamLeagues(hub.catalog, followed: preferences?.competitionIds ?? [],
@@ -73,7 +73,7 @@ struct SportsLeagueTeamsView: View {
     @ObservedObject var editor: SportsPreferencesEditor
 
     var body: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle(Text(verbatim: league.label))
             if let message = editor.message { Text(message).foregroundStyle(.secondary) }
             if let tables = editor.standings[league.id] {

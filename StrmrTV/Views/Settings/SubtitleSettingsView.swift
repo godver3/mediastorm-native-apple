@@ -25,7 +25,7 @@ struct SubtitleSettingsView: View {
     }
 
     private var form: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle("Subtitle Style")
             Section("Text") {
                 ChoiceRow(title: "Size", selection: store.binding(\.size), defaultValue: server.size,

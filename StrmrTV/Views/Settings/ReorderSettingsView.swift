@@ -22,7 +22,7 @@ struct ReorderSettingsView: View {
     @FocusState private var focused: String?
 
     var body: some View {
-        Form {
+        SettingsForm {
             SettingsPageTitle(title)
             Section {
                 ForEach(items) { item in

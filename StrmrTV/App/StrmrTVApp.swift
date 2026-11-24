@@ -20,6 +20,10 @@ struct StrmrTVApp: App {
             RootView()
                 // Top Shelf links; held by the router until the main tabs are up.
                 .onOpenURL { DeepLinkRouter.shared.open($0) }
+                // Capsule platters on every Apple TV. The automatic shape is a capsule where
+                // tvOS draws glass buttons, but a rounded rectangle on some (the A10X Apple TV
+                // 4K), which looked boxy and didn't match capsule overlays like the resume fill.
+                .buttonBorderShape(.capsule)
             #endif
         }
     }

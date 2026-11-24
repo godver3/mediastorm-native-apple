@@ -58,7 +58,7 @@ struct SettingsView: View {
     }
 
     private var form: some View {
-        Form {
+        SettingsForm {
             Section("Server") {
                 SettingsRow(title: "Address", value: session.isRemote
                     ? String(localized: "Remote access (iroh)")
