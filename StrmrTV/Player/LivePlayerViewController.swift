@@ -199,6 +199,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
             } catch is CancellationError {
                 // A newer tune or the close replaced this one.
             } catch {
+                if (error as? APIError)?.isPlaybackStopped == true { stoppedByAdmin(); return }
                 guard !Task.isCancelled, !fallBackToHLS(error.localizedDescription) else { return }
                 failOrFailOver(error.localizedDescription)
             }

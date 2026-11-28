@@ -59,6 +59,8 @@ enum APIError: LocalizedError {
         /// account password in `X-Account-Password`.
         static let parentAuthorizationRequired = "parent_authorization_required"
         static let defaultPassword = "default_password"
+        /// The server admin stopped this playback from the dashboard.
+        static let playbackStopped = "playback_stopped"
     }
 
     var errorDescription: String? {
@@ -99,6 +101,12 @@ enum APIError: LocalizedError {
     }
 
     var isProfileLocked: Bool { code == Code.profileLocked }
+
+    /// The server admin stopped this playback; final, not a failure to retry.
+    var isPlaybackStopped: Bool { code == Code.playbackStopped }
+
+    /// What the viewer is told when the server admin stops their playback.
+    static let stoppedByAdminMessage = String(localized: "The server admin stopped this playback.")
 
     var isRateLimited: Bool {
         guard let failure else { return false }

@@ -139,6 +139,7 @@ extension PlayerViewController {
             let reply = await APIClient.shared.reportProgress(body)
             UIApplication.shared.endBackgroundTask(background)
             if !ended, reply?.allowedToContinue == false {
+                PlaybackCoordinator.shared.errorMessage = APIError.stoppedByAdminMessage
                 exitToDetails(reason: "stopped from the server dashboard")
             } else if !ended, reply?.migrationRequested == true {
                 autoSwitch(because: "server: \(reply?.migrationReason ?? "migration requested")")

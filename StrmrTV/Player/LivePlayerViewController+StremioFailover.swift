@@ -69,4 +69,14 @@ extension LivePlayerViewController {
             tune(after: 0.3)
         }
     }
+
+    /// The server admin stopped this channel: no failover or retune, and the player closes
+    /// (even after a channel step) with a message that says so, not a playback error.
+    func stoppedByAdmin() {
+        log.notice("live: stopped by the server admin")
+        failoverTask?.cancel()
+        failoverTask = nil
+        hasSteppedChannel = false
+        fail(APIError.stoppedByAdminMessage)
+    }
 }
