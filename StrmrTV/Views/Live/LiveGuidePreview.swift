@@ -1,49 +1,75 @@
-#if os(tvOS)
 import AetherEngine
 import Combine
 import SwiftUI
 
+/// A channel the guide's preview has tuned: what the full-screen player adopts on Select, and
+/// what it hands back on close.
+struct LivePreviewTune {
+    let channel: LiveChannel
+    let tune: LiveTune
+    /// Opened as HLS because this source is remembered as needing it (`LiveHLSPreference`).
+    let rememberedHLS: Bool
+}
+
+#if os(tvOS)
 /// The guide's preview (a device setting, off by default, switched on the Live page's More
 /// menu): the focused channel plays in the info panel once focus has rested on it a moment, as
-/// a traditional guide's picture-in-guide. It plays a server HLS session through its own tile
-/// player (`MultiscreenTilePlayer`), never the full-screen player's engine. When a channel opens
-/// full screen (`LivePlayback.play`) it goes quiet but keeps its server session until the player's
-/// first frame (`handOff` / `handedOff`): the server lets the full-screen direct stream ride the
-/// preview's provider connection, so the channel starts at once instead of re-tuning. It picks up
-/// again once the player closes.
+/// a traditional guide's picture-in-guide. It is the full-screen player's own stream: tuned as the
+/// player tunes (`/api/live/hls/start`, direct or HLS) on the shared engine, with display matching
+/// off. Select hands it to `LivePlayerViewController`, which adopts it without tuning (`handOff`);
+/// closing the player hands it back still playing (`takeBack`), so neither way reloads.
 @MainActor
 final class LiveGuidePreview: ObservableObject {
     static let settingKey = "live.guidePreview"
     /// Large: a bigger picture, with a taller info panel to hold it.
     static let largeKey = "live.guidePreviewLarge"
-    /// The guide on screen, so opening a channel can stop it first.
+    /// Largest: bigger again (wins over Large), with the panel taller still.
+    static let largestKey = "live.guidePreviewLargest"
+    /// The guide on screen, so opening a channel can take its stream.
     private(set) weak static var active: LiveGuidePreview?
 
     @Published private(set) var channel: LiveChannel?
     @Published private(set) var failed = false
-    let player = MultiscreenTilePlayer()
+    @Published private(set) var hasPicture = false
 
+    /// The preview holds the engine. Only then is its surface in the panel: a bound surface
+    /// re-binds on every SwiftUI update, and would pull the picture off the full-screen player.
+    @Published private(set) var ownsEngine = false
+    private var tuned: LivePreviewTune? { didSet { ownsEngine = tuned != nil } }
     private var wanted: LiveChannel?
-    private var sessionID: String?
     private var tuneTask: Task<Void, Never>?
+    /// The full-screen player holds the engine (or is opening a channel): nothing tunes here.
     private var paused = false
-    private var closed: AnyCancellable?
-    /// Quiet behind the full-screen player, holding the provider connection until its first frame.
-    private var handingOff = false
-    private var handOffTimeout: Task<Void, Never>?
-    /// The player gets this long to show a frame before the preview lets go anyway.
-    static let handOffLimit: Duration = .seconds(10)
+    private var keepAliveTimer: Timer?
+    private var cancellables = Set<AnyCancellable>()
     private let log = AppLog(category: "live")
     /// Focus resting this long tunes: scrolling past channels opens nothing.
     static let settle: Duration = .milliseconds(900)
 
+    var engine: AetherEngine? { PlaybackCoordinator.shared.sharedEngine }
+
     init() {
-        player.setAudible(true)
-        player.onFailure = { [weak self] _ in self?.failed = true }
-        // Back from the full-screen player: the guide's focused channel plays again.
-        closed = PlaybackCoordinator.shared.$sessionsEnded.dropFirst()
+        // Back from the full-screen player: the focused channel plays again, unless the player
+        // handed its stream back (`takeBack`).
+        PlaybackCoordinator.shared.$sessionsEnded.dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.resume() }
+            .store(in: &cancellables)
+        engine?.$hasFirstFrameReadyForDisplay
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] ready in self?.hasPicture = ready && self?.tuned != nil }
+            .store(in: &cancellables)
+        engine?.$state
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] state in
+                guard let self, tuned != nil, !paused else { return }
+                switch state {
+                case .ended: gaveUp("end of stream")
+                case let .error(message): gaveUp(message)
+                default: break
+                }
+            }
+            .store(in: &cancellables)
     }
 
     /// The guide appeared, with the preview on.
@@ -62,79 +88,78 @@ final class LiveGuidePreview: ObservableObject {
         }
     }
 
-    /// A channel is opening full screen: mute and stop tuning, but keep the session (and so the
-    /// server's provider connection) until `handedOff`. Another channel than the preview's has
-    /// nothing to share, so that just stops.
-    func handOff(to next: LiveChannel) {
-        guard channel?.id == next.id, sessionID != nil, !failed else { stop(); return }
-        paused = true
-        handingOff = true
+    /// `next` is opening full screen. The preview's own channel, playing, goes to the player as is
+    /// (the session with it); anything else stops, and the player tunes for itself.
+    func handOff(to next: LiveChannel) -> LivePreviewTune? {
         tuneTask?.cancel()
-        player.setAudible(false)
-        handOffTimeout?.cancel()
-        handOffTimeout = Task { [weak self] in
-            try? await Task.sleep(for: Self.handOffLimit)
-            guard !Task.isCancelled else { return }
-            self?.handedOff()
+        guard let tuned, tuned.channel.id == next.id, hasPicture, !failed else {
+            stop()
+            return nil
         }
-        log.info("guide preview: handing \(next.name) to the player")
+        paused = true
+        keepAliveTimer?.invalidate()
+        keepAliveTimer = nil
+        self.tuned = nil
+        log.info("guide preview: \(next.name) goes full screen as it plays")
+        return tuned
     }
 
-    /// The full-screen player shows its first frame: let the source go.
-    func handedOff() {
-        guard handingOff else { return }
-        stop()
+    /// The player closed on `back`, still playing: the preview carries on with it when it is the
+    /// focused channel. False when the guide wants something else; the player stops it then.
+    func takeBack(_ back: LivePreviewTune) -> Bool {
+        guard Self.active === self, paused, wanted?.id == back.channel.id else { return false }
+        paused = false
+        tuned = back
+        channel = back.channel
+        failed = false
+        hasPicture = engine?.hasFirstFrameReadyForDisplay ?? false
+        startKeepAlive(back.tune.sessionID)
+        log.info("guide preview: \(back.channel.name) back from full screen as it plays")
+        return true
     }
 
-    /// A channel is opening full screen (or the guide went away): stop and free the source.
+    /// The guide went away, or something else takes the engine: stop and free the source.
     func stop(pausing: Bool = true) {
-        handingOff = false
-        handOffTimeout?.cancel()
-        player.setAudible(true)
         paused = pausing
         tuneTask?.cancel()
-        player.play(nil)
-        channel = nil
-        endSession()
-    }
-
-    /// The guide is gone for good.
-    func close() {
-        stop()
-        player.shutdown()
-        if Self.active === self { Self.active = nil }
+        release()
     }
 
     private func resume() {
         guard paused, Self.active === self else { return }
         paused = false
-        if handingOff {
-            // The player closed before its first frame: the preview never stopped, so just unmute.
-            handingOff = false
-            handOffTimeout?.cancel()
-            player.setAudible(true)
-            return
-        }
         let target = wanted
         wanted = nil
         focus(target)
     }
 
     private func tune(_ next: LiveChannel) async {
-        endSession()
-        player.play(nil)
+        guard let engine else { return }
+        release()
         channel = next
         failed = false
         log.info("guide preview: \(next.name)")
         do {
-            let (id, url) = try await APIClient.shared.startLiveHLS(next)
+            var rememberedHLS = false
+            if let scope = await LiveHLSPreference.scope(for: next) {
+                rememberedHLS = LiveHLSPreference.prefersHLS(scope)
+            }
+            let start = try await APIClient.shared.startLive(next, programTitle: nil, forceHLS: rememberedHLS)
             guard !Task.isCancelled, wanted?.id == next.id, !paused else {
-                if let id { await APIClient.shared.stopLiveSession(id) }
+                if let id = start.sessionID { await APIClient.shared.stopLiveSession(id) }
                 return
             }
-            sessionID = id
-            guard let url else { failed = true; return }
-            player.play(MultiscreenSource(url: url, sessionID: id))
+            tuned = LivePreviewTune(channel: next, tune: start, rememberedHLS: rememberedHLS)
+            startKeepAlive(start.sessionID)
+            let offset = AudioOffsetStore.shared.offset(for: AudioOffsetStore.Key.live(next.id))
+            let options = LivePlayerViewController.liveLoadOptions(
+                EnginePlayerViewController.baseLoadOptions(matchContent: false, audioOffsetMs: offset),
+                remoteHLS: start.sessionID != nil,
+                timeshiftWindow: start.sessionID == nil ? LivePlayerViewController.timeshiftWindowSeconds : nil)
+            _ = try await engine.load(url: start.url, options: options)
+            guard !Task.isCancelled, tuned?.channel.id == next.id else { return }
+            engine.play()
+        } catch is CancellationError {
         } catch {
             guard wanted?.id == next.id else { return }
             log.error("guide preview failed: \(error.localizedDescription)")
@@ -142,10 +167,30 @@ final class LiveGuidePreview: ObservableObject {
         }
     }
 
-    private func endSession() {
-        guard let id = sessionID else { return }
-        sessionID = nil
-        Task { await APIClient.shared.stopLiveSession(id) }
+    private func gaveUp(_ reason: String) {
+        log.notice("guide preview stream ended: \(reason)")
+        release()
+        failed = true
+    }
+
+    /// Stops the engine and the server session, if the preview holds them.
+    private func release() {
+        keepAliveTimer?.invalidate()
+        keepAliveTimer = nil
+        hasPicture = false
+        channel = nil
+        guard let tuned else { return }
+        self.tuned = nil
+        engine?.stop()
+        if let id = tuned.tune.sessionID { Task { await APIClient.shared.stopLiveSession(id) } }
+    }
+
+    private func startKeepAlive(_ sessionID: String?) {
+        keepAliveTimer?.invalidate()
+        guard let sessionID else { return }
+        keepAliveTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { _ in
+            Task { await APIClient.shared.keepLiveSessionAlive(sessionID) }
+        }
     }
 }
 
@@ -153,26 +198,29 @@ final class LiveGuidePreview: ObservableObject {
 /// first frame, and again if it won't play.
 struct LiveGuidePreviewView: View {
     @ObservedObject var preview: LiveGuidePreview
-    @ObservedObject var player: MultiscreenTilePlayer
     let channel: LiveChannel?
     @AppStorage(LiveGuidePreview.largeKey) private var large = false
+    @AppStorage(LiveGuidePreview.largestKey) private var largest = false
 
-    static let small = CGSize(width: 320, height: 180)
-    static let big = CGSize(width: 512, height: 288)
+    static func size(large: Bool, largest: Bool) -> CGSize {
+        largest ? CGSize(width: 768, height: 432) : large ? CGSize(width: 512, height: 288) : CGSize(width: 320, height: 180)
+    }
     /// The guide's info panel height around the picture.
-    static func panelHeight(large: Bool) -> CGFloat { large ? 300 : 190 }
+    static func panelHeight(large: Bool, largest: Bool) -> CGFloat { largest ? 444 : large ? 300 : 190 }
 
     var body: some View {
         ZStack {
             Color(white: 0.08)
-            if preview.channel != nil, !preview.failed, let engine = player.engine {
+            if preview.ownsEngine, let engine = preview.engine {
                 AetherPlayerSurface(engine: engine)
             }
-            if let channel, !player.hasPicture || preview.failed || preview.channel?.id != channel.id {
+            // The channel playing stays up while focus settles on another (`settle`); the logo
+            // only until a picture is up, or when it won't play.
+            if let channel, !preview.hasPicture || preview.failed {
                 ChannelLogo(channel: channel, size: CGSize(width: 200, height: 100), font: .title3, namesChannel: false)
             }
         }
-        .frame(width: (large ? Self.big : Self.small).width, height: (large ? Self.big : Self.small).height)
+        .frame(width: Self.size(large: large, largest: largest).width, height: Self.size(large: large, largest: largest).height)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

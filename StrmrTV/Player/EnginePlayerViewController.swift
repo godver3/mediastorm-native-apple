@@ -214,6 +214,10 @@ class EnginePlayerViewController: AVPlayerViewController {
 
     /// Options every session starts from; callers add their own.
     func baseLoadOptions() -> LoadOptions {
+        Self.baseLoadOptions(matchContent: matchContent, audioOffsetMs: audioOffsetMs)
+    }
+
+    static func baseLoadOptions(matchContent: Bool, audioOffsetMs: Int) -> LoadOptions {
         var options = LoadOptions()
         options.httpHeaders = APIClient.shared.mediaHeaders
         options.matchContentEnabled = matchContent

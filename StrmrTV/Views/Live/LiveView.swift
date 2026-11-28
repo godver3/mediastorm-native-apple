@@ -115,6 +115,12 @@ private struct LiveControls: View {
     #if os(tvOS)
     @AppStorage(LiveGuidePreview.settingKey) private var guidePreview = false
     @AppStorage(LiveGuidePreview.largeKey) private var guidePreviewLarge = false
+    @AppStorage(LiveGuidePreview.largestKey) private var guidePreviewLargest = false
+    /// Standard (0), Large (1) or Largest (2), over the two stored flags.
+    private var guidePreviewSize: Binding<Int> {
+        Binding(get: { guidePreviewLargest ? 2 : guidePreviewLarge ? 1 : 0 },
+                set: { guidePreviewLarge = $0 == 1; guidePreviewLargest = $0 == 2 })
+    }
     #endif
     let openRecordings: () -> Void
     @ObservedObject private var resume = MultiscreenResume.shared
@@ -178,9 +184,14 @@ private struct LiveControls: View {
                         Label("Guide Preview", systemImage: "pip")
                     }
                     if guidePreview {
-                        Toggle(isOn: $guidePreviewLarge) {
-                            Label("Large Guide Preview", systemImage: "rectangle.inset.topright.filled")
+                        Picker(selection: guidePreviewSize) {
+                            Text("Standard").tag(0)
+                            Text("Large").tag(1)
+                            Text("Largest").tag(2)
+                        } label: {
+                            Label("Guide Preview Size", systemImage: "rectangle.inset.topright.filled")
                         }
+                        .pickerStyle(.menu)
                     }
                 }
                 #endif

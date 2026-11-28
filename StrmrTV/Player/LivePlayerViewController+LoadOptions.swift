@@ -10,7 +10,13 @@ extension LivePlayerViewController {
     /// for the standard join's 18 s holdback, often just as the next burst arrived. Real
     /// failures (a source reset, the stream ending, an engine error) still retune or fail.
     func makeLoadOptions(remoteHLS: Bool) -> LoadOptions {
-        var options = baseLoadOptions()
+        Self.liveLoadOptions(baseLoadOptions(), remoteHLS: remoteHLS, timeshiftWindow: timeshiftWindow)
+    }
+
+    /// The live tune's options over `base`; the guide preview (`LiveGuidePreview`) loads with the
+    /// same ones (display matching off), so the full-screen player can adopt its stream as is.
+    static func liveLoadOptions(_ base: LoadOptions, remoteHLS: Bool, timeshiftWindow: Double?) -> LoadOptions {
+        var options = base
         options.isLive = true
         options.liveJoinProfile = .fastZap
         // The server's HLS session goes straight to AVPlayer; a direct stream is demuxed.
@@ -20,9 +26,9 @@ extension LivePlayerViewController {
             // arrives in real time: a 4K channel at ~15 Mbps spent 24 s of open_input reading
             // 45 MB of it and missed the 25 s first-frame deadline. 8 MiB is a few seconds of
             // such a channel, still the PMT and several keyframes.
-            options.probesize = Self.liveDirectProbeBytes
-            options.maxAnalyzeDuration = Self.liveDirectAnalyzeMicroseconds
-            options.liveEdgeCushionSeconds = Self.liveDirectCushionSeconds
+            options.probesize = liveDirectProbeBytes
+            options.maxAnalyzeDuration = liveDirectAnalyzeMicroseconds
+            options.liveEdgeCushionSeconds = liveDirectCushionSeconds
             options.dvrWindowSeconds = timeshiftWindow
         }
         return options

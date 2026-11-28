@@ -6,9 +6,11 @@ import UIKit
 @MainActor
 enum LivePlayback {
     static func play(_ channel: LiveChannel, program: EPGProgram?) {
-        // The guide's preview goes quiet; it lets its source go at the player's first frame.
+        // The guide's preview hands over its stream when it is this channel's (`+GuidePreview`).
         #if os(tvOS)
-        LiveGuidePreview.active?.handOff(to: channel)
+        let adopted = LiveGuidePreview.active?.handOff(to: channel)
+        #else
+        let adopted: LivePreviewTune? = nil
         #endif
         let coordinator = PlaybackCoordinator.shared
         guard coordinator.resolving == nil, let engine = coordinator.sharedEngine else { return }
@@ -16,7 +18,8 @@ enum LivePlayback {
         var top = scene?.windows.first(where: \.isKeyWindow)?.rootViewController
         while let presented = top?.presentedViewController { top = presented }
         guard let top, !(top is LivePlayerViewController) else { return }
-        top.present(LivePlayerViewController(engine: engine, channel: channel, program: program), animated: true)
+        top.present(LivePlayerViewController(engine: engine, channel: channel, program: program, adopting: adopted),
+                    animated: true)
     }
 }
 
@@ -42,8 +45,12 @@ final class LivePlayerViewController: EnginePlayerViewController {
     var loadTask: Task<Void, Never>?
     var sessionID: String?
     /// The HLS session's playlist, which multiscreen takes over with the session (`addScreen`).
-    private var playlistURL: URL?
-    private var keepAliveTimer: Timer?
+    var playlistURL: URL?
+    var keepAliveTimer: Timer?
+    /// The stream this tune plays, for handing it back to the guide preview (`+GuidePreview`).
+    var tunedURL: URL?
+    /// The guide preview's stream, adopted instead of tuning (`+GuidePreview`).
+    var adopted: LivePreviewTune?
     var didFinish = false
     /// Channel up / down has been used: a failing channel no longer closes the player.
     var hasSteppedChannel = false
@@ -111,8 +118,9 @@ final class LivePlayerViewController: EnginePlayerViewController {
     /// The menu entry for the server's captions; clear of every engine id.
     static let serverCaptionsID = -608
 
-    init(engine: AetherEngine, channel: LiveChannel, program: EPGProgram?) {
+    init(engine: AetherEngine, channel: LiveChannel, program: EPGProgram?, adopting: LivePreviewTune? = nil) {
         self.channel = channel
+        adopted = adopting
         self.program = program
         openedWithCatchup = channel.catchupWindow != nil
         super.init(engine: engine, logCategory: "live")
@@ -134,6 +142,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         startCatchupSchedule()
         Self.fill(cover, in: view)
         view.addSubview(cover)
+        applyAdoptedTune()
         installProgrammeBar()
         #if os(iOS)
         installMobileLiveControls()
@@ -151,7 +160,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         super.viewDidAppear(animated)
         guard loadTask == nil, !didFinish else { return }
         matchContent = view.window?.displayCriteriaMatchingEnabled ?? false
-        tune()
+        if adopted != nil { finishAdoption() } else { tune() }
     }
 
     // MARK: Tuning
@@ -185,6 +194,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
                                               available: start.stremioStreamIndexes)
                 }
                 self.sessionID = sessionID
+                tunedURL = url
                 tuneIsDirect = sessionID == nil
                 // The engine keeps the window on the device, for a direct stream only.
                 timeshiftWindow = sessionID == nil ? Self.timeshiftWindowSeconds : nil
@@ -232,7 +242,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         }
     }
 
-    private func startKeepAlive() {
+    func startKeepAlive() {
         keepAliveTimer?.invalidate()
         guard sessionID != nil else { return }
         keepAliveTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
@@ -272,9 +282,6 @@ final class LivePlayerViewController: EnginePlayerViewController {
                 hideCover()
                 if inCatchupArchive { catchupArchive?.started = true; return }
                 log.info("first frame (route \(self.engine.videoRoute.rawValue))")
-                #if os(tvOS)
-                LiveGuidePreview.active?.handedOff()
-                #endif
                 tunePlayed = true
                 directStartTimer?.invalidate()
                 startRetuneRecovery()
@@ -449,8 +456,10 @@ final class LivePlayerViewController: EnginePlayerViewController {
         settingsHider.stop()
         player = nil
         setSoftwareSurface(mounted: false)
-        engine.stop()
-        endSession()
+        if !handBackToPreview() {
+            engine.stop()
+            endSession()
+        }
         PlaybackCoordinator.shared.playerDidClose()
     }
 }

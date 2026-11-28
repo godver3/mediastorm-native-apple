@@ -21,6 +21,7 @@ struct LiveGuideView: View {
     @AppStorage(LiveGuidePreview.settingKey) private var previewSetting = false
     @Environment(\.liveChannelPick) private var guidePick
     @AppStorage(LiveGuidePreview.largeKey) private var previewLarge = false
+    @AppStorage(LiveGuidePreview.largestKey) private var previewLargest = false
     /// Not in the multiscreen picker, whose screens already hold the provider's connections.
     private var previewOn: Bool { previewSetting && guidePick == nil }
     @StateObject private var preview = LiveGuidePreview()
@@ -34,7 +35,7 @@ struct LiveGuideView: View {
 
     private var panelHeight: CGFloat {
         #if os(tvOS)
-        previewOn ? LiveGuidePreviewView.panelHeight(large: previewLarge) : 190
+        previewOn ? LiveGuidePreviewView.panelHeight(large: previewLarge, largest: previewLargest) : 190
         #else
         190
         #endif
