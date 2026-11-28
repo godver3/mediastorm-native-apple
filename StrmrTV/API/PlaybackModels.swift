@@ -252,8 +252,10 @@ struct SubtitleExtractStart: Decodable {
     let subtitleUrl: String
 }
 
-/// The server's answer to a progress report: whether it wants the player off this source.
+/// The server's answer to a progress report: whether it wants the player off this source,
+/// or (`allowedToContinue == false`) stopped altogether from the dashboard.
 struct ProgressReply: Decodable {
+    var allowedToContinue: Bool?
     var migrationRequested: Bool?
     var migrationReason: String?
 }

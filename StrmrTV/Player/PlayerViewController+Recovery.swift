@@ -138,7 +138,9 @@ extension PlayerViewController {
         Task {
             let reply = await APIClient.shared.reportProgress(body)
             UIApplication.shared.endBackgroundTask(background)
-            if !ended, reply?.migrationRequested == true {
+            if !ended, reply?.allowedToContinue == false {
+                exitToDetails(reason: "stopped from the server dashboard")
+            } else if !ended, reply?.migrationRequested == true {
                 autoSwitch(because: "server: \(reply?.migrationReason ?? "migration requested")")
             }
         }

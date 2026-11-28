@@ -70,7 +70,12 @@ extension CastController {
         let body = playback.request.progressReport(position: position, duration: duration,
                                                    paused: state.phase == .paused, ended: ended,
                                                    sourcePath: playback.path)
-        Task { await APIClient.shared.reportProgress(body) }
+        Task {
+            let reply = await APIClient.shared.reportProgress(body)
+            if !ended, reply?.allowedToContinue == false {
+                await finish(reason: "stopped from the server dashboard", stopReceiver: true)
+            }
+        }
     }
 
     /// The server reaps an HLS session that goes quiet for a minute, and a paused receiver
