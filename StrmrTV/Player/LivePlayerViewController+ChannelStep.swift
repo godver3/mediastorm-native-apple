@@ -18,7 +18,7 @@ extension LivePlayerViewController {
             UIAction(title: String(localized: "Channel +"), image: UIImage(systemName: "chevron.up")) {
                 [weak self] _ in self?.stepChannel(by: 1)
             },
-        ]
+        ] + channelDrawerItems
     }
 
     /// A remote's channel keys. Up / down stay with the bar (its row and Info panel).
@@ -35,6 +35,12 @@ extension LivePlayerViewController {
     func stepChannel(by offset: Int) {
         guard !didFinish, let (next, airing) = LiveLineup.neighbour(of: channel, offset: offset) else { return }
         log.notice("channel \(offset > 0 ? "up" : "down"): \(next.name)")
+        switchChannel(to: next, program: airing)
+    }
+
+    /// Tunes `next` in place (channel up / down, the channel drawer).
+    func switchChannel(to next: LiveChannel, program airing: EPGProgram?) {
+        guard !didFinish, next.id != channel.id || inCatchupArchive else { return }
         hasSteppedChannel = true
         failoverTask?.cancel()
         catchupTask?.cancel()
