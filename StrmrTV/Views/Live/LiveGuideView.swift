@@ -32,6 +32,8 @@ struct LiveGuideView: View {
     static let channelWidth: CGFloat = 300
     static let rowHeight: CGFloat = 80
     static let rowSpacing: CGFloat = 10
+    /// Rows past the one on screen whose guide data is fetched with it.
+    static let prefetchRows = 20
 
     private var panelHeight: CGFloat {
         #if os(tvOS)
@@ -87,7 +89,12 @@ struct LiveGuideView: View {
                             .id(channel.id)
                             .onAppear {
                                 onScreen.ids.insert(channel.id)
-                                store.needSchedule(channel, from: windowStart, to: windowEnd)
+                                // This row and the next few, so rows have their guide before scrolling reaches them.
+                                if let i = channels.firstIndex(where: { $0.id == channel.id }) {
+                                    for ahead in channels[i..<min(i + Self.prefetchRows, channels.count)] {
+                                        store.needSchedule(ahead, from: windowStart, to: windowEnd)
+                                    }
+                                }
                                 if channel.id == channels[max(0, channels.count - 20)].id {
                                     Task { await store.loadMore() }
                                 }
@@ -129,9 +136,18 @@ struct LiveGuideView: View {
 
     // MARK: Cells
 
+    /// The focused cell keeps its id while it is focused: a row's guide data landing re-keys
+    /// its cells (a programme that began before the window replaces the placeholder at the
+    /// window's start), and a focused button that vanishes sends focus to the top of the guide.
     private func cells(for channel: LiveChannel) -> [GuideCell] {
-        GuideCell.layout(channel: channel.id, programs: store.schedules[channel.guideKey] ?? [],
-                         from: windowStart, to: windowEnd)
+        var row = GuideCell.layout(channel: channel.id, programs: store.schedules[channel.guideKey] ?? [],
+                                   from: windowStart, to: windowEnd)
+        if let id = focus, id.channel == channel.id, !row.contains(where: { $0.id == id }),
+           let i = row.firstIndex(where: { $0.start <= id.start && id.start < $0.end }) {
+            let cell = row[i]
+            row[i] = GuideCell(id: id, program: cell.program, start: cell.start, end: cell.end)
+        }
+        return row
     }
 
     /// A remembered cell in the guide as it is now: the same cell, or (its programme gone)
