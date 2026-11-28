@@ -32,7 +32,9 @@ final class LiveProgrammeScrub {
 /// timeshift keys (`handleTimeshiftPress`), the bar spans the guide's programme when there is one,
 /// and the row has no Start Over.
 extension LivePlayerViewController {
-    var usesProgrammeBar: Bool { hasCatchupBar || usesSoftwareLiveBar }
+    /// Fixed by the channel the player opened on: channel up / down keeps the controls in place
+    /// (a step onto a channel without catch-up keeps the bar, which then shows it live only).
+    var usesProgrammeBar: Bool { openedWithCatchup || usesSoftwareLiveBar }
     private var hasCatchupBar: Bool { channel.catchupWindow != nil }
     private var usesSoftwareLiveBar: Bool {
         #if os(tvOS)
@@ -127,7 +129,7 @@ extension LivePlayerViewController {
             [weak self] _ in self?.programmeGoLive()
         }
         let leading: [UIMenuElement] = hasCatchupBar ? [startOver, goLive] : (timeshifting ? [goLive] : [])
-        hud.setMenus(leading + transportBarCustomMenuItems)
+        hud.setMenus(channelStepItems + leading + transportBarCustomMenuItems)
         #endif
     }
 

@@ -143,6 +143,7 @@ final class LiveStore: ObservableObject {
 
     /// First load: the profile's lists and the EPG status, then the first page.
     func start() async {
+        LiveLineup.register(self)
         if !listsLoaded {
             async let lists = try? api.liveChannelLists()
             async let status = try? api.epgStatus()

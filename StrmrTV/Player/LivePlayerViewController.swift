@@ -31,7 +31,8 @@ enum LivePlayback {
 final class LivePlayerViewController: EnginePlayerViewController {
     /// Its `stremioStreamIndex` moves on under Stremio failover.
     var channel: LiveChannel
-    let program: EPGProgram?
+    /// Both move on with channel up / down (`+ChannelStep`).
+    var program: EPGProgram?
     let api = APIClient.shared
 
     var loadTask: Task<Void, Never>?
@@ -40,9 +41,13 @@ final class LivePlayerViewController: EnginePlayerViewController {
     private var playlistURL: URL?
     private var keepAliveTimer: Timer?
     var didFinish = false
+    /// Channel up / down has been used: a failing channel no longer closes the player.
+    var hasSteppedChannel = false
+    /// The opening channel has provider catch-up: the controls are the programme bar (`+ProgrammeBar`).
+    let openedWithCatchup: Bool
 
     var retuneCount = 0
-    private var lastTune: Date?
+    var lastTune: Date?
     private static let retuneBudget = 3
     private static let retuneSpacing: TimeInterval = 20
     /// A retune that has played this long has recovered: the budget is restored, so it limits
@@ -105,6 +110,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
     init(engine: AetherEngine, channel: LiveChannel, program: EPGProgram?) {
         self.channel = channel
         self.program = program
+        openedWithCatchup = channel.catchupWindow != nil
         super.init(engine: engine, logCategory: "live")
     }
 
@@ -361,6 +367,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
             return
         }
         if handleTimeshiftPress(presses) { return }
+        if handleChannelStepPress(presses) { return }
         if presses.contains(where: { $0.type == .playPause }), !pausable { return }
         super.pressesBegan(presses, with: event)
     }
@@ -395,6 +402,21 @@ final class LivePlayerViewController: EnginePlayerViewController {
 
     func fail(_ message: String) {
         guard !didFinish else { return }
+        // Surfing: a channel that won't play says so on its cover and the player stays, so the
+        // next channel is a press away (`+ChannelStep`).
+        if hasSteppedChannel {
+            log.error("live channel failed after a step: \(message)")
+            loadTask?.cancel()
+            engine.stop()
+            endSession()
+            cover.isHidden = false
+            cover.show(failure: message)
+            #if os(tvOS)
+            // The bar over the cover, so Channel − / + can be seen and reached.
+            if let hud = transportHUD { view.bringSubviewToFront(hud); flashProgrammeBar() }
+            #endif
+            return
+        }
         log.error("live playback failed: \(message)")
         PlaybackCoordinator.shared.errorMessage = message
         dismiss(animated: true)

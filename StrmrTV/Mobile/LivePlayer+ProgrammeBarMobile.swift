@@ -26,6 +26,7 @@ extension LivePlayerViewController {
         }
         controls.onScrub = { [weak self] time, ended in self?.mobileProgrammeScrub(to: time, ended: ended) }
         controls.setCastAction { [weak self] in self?.openCastPicker() }
+        installMobileChannelSteps()
         controls.setOwnsTransport(true)
         refreshMobileProgrammeRow()
     }

@@ -1,0 +1,31 @@
+import Foundation
+
+/// The channels the live player steps through with channel up / down: the Live page's list as
+/// it stands (its filter, category, source and search, hidden channels left out), read when
+/// the step happens. Its store is the Live page that ran last (`LiveStore.start`), so a channel
+/// tuned from elsewhere (Home's Favorite Channels, Sports) steps through that list too; a
+/// channel that is not in it steps to the list's first (up) or last (down) channel.
+@MainActor
+struct LiveLineup {
+    private(set) weak static var active: LiveStore?
+
+    static func register(_ store: LiveStore) { active = store }
+
+    /// The channel `offset` steps from `channel` (+1 is channel up), wrapping at the ends;
+    /// nil when there is nothing else to step to.
+    static func neighbour(of channel: LiveChannel, offset: Int) -> (LiveChannel, EPGProgram?)? {
+        guard let store = active else { return nil }
+        let channels = store.visibleChannels
+        guard !channels.isEmpty else { return nil }
+        let next: LiveChannel
+        if let index = channels.firstIndex(where: { $0.id == channel.id }) {
+            guard channels.count > 1 else { return nil }
+            next = channels[(index + offset % channels.count + channels.count) % channels.count]
+        } else {
+            next = offset > 0 ? channels[0] : channels[channels.count - 1]
+        }
+        // Keep the guide data coming for what follows, so the next step has its programme.
+        store.needNowNext(next)
+        return (next, store.current(next))
+    }
+}

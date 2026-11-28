@@ -8,21 +8,21 @@ final class LiveLoadingCover: UIView {
     var onClose: (() -> Void)?
     #endif
 
+    private let logo = UIImageView()
+    private let title = UILabel()
+    private let subtitle = UILabel()
+    private let spinner = UIActivityIndicatorView(style: .large)
+    private var logoTask: Task<Void, Never>?
+
     init(channel: LiveChannel, program: EPGProgram?) {
         super.init(frame: .zero)
         backgroundColor = .black
-        let logo = UIImageView()
         logo.contentMode = .scaleAspectFit
         logo.translatesAutoresizingMaskIntoConstraints = false
-        let title = UILabel()
-        title.text = channel.name
         title.font = .preferredFont(forTextStyle: .title2)
         title.textColor = .white
-        let subtitle = UILabel()
-        subtitle.text = program?.title
         subtitle.font = .preferredFont(forTextStyle: .callout)
         subtitle.textColor = .lightGray
-        let spinner = UIActivityIndicatorView(style: .large)
         spinner.color = .white
         spinner.startAnimating()
         note.font = .preferredFont(forTextStyle: .callout)
@@ -43,15 +43,22 @@ final class LiveLoadingCover: UIView {
         #if os(iOS)
         installCloseButton()
         #endif
-        if let url = channel.logoURL {
-            Task { [weak logo] in
-                let image = await ImagePipeline.load(url, size: CGSize(width: 320, height: 180), mode: .fit,
-                                                     scale: ImagePipeline.scale)
-                logo?.image = image
-                logo?.isHidden = image == nil
-            }
-        } else {
-            logo.isHidden = true
+        setChannel(channel, program: program)
+    }
+
+    /// The channel and programme shown (channel up / down retunes under the same cover).
+    func setChannel(_ channel: LiveChannel, program: EPGProgram?) {
+        title.text = channel.name
+        subtitle.text = program?.title
+        logo.image = nil
+        logoTask?.cancel()
+        guard let url = channel.logoURL else { logo.isHidden = true; return }
+        logoTask = Task { [weak logo] in
+            let image = await ImagePipeline.load(url, size: CGSize(width: 320, height: 180), mode: .fit,
+                                                 scale: ImagePipeline.scale)
+            guard !Task.isCancelled else { return }
+            logo?.image = image
+            logo?.isHidden = image == nil
         }
     }
 
@@ -59,6 +66,15 @@ final class LiveLoadingCover: UIView {
     func show(note text: String?) {
         note.text = text
         note.isHidden = text == nil
+        spinner.startAnimating()
+        spinner.isHidden = false
+    }
+
+    /// The channel won't play: the reason, without the spinner (the player stays for channel up / down).
+    func show(failure text: String) {
+        show(note: text)
+        spinner.stopAnimating()
+        spinner.isHidden = true
     }
 
     #if os(iOS)

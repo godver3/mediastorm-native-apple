@@ -31,6 +31,7 @@ final class MobilePlayerControls: UIView {
     private let menuRow = UIStackView()
     private var actionButton: UIButton?
     private var castButton: UIButton?
+    private var channelButtons: [UIButton] = []
     /// The skip button's bottom: above AVKit's bottom bar (native route), or above the menu row.
     private var actionOverlayBottom: NSLayoutConstraint?
     private var actionTransportBottom: NSLayoutConstraint?
@@ -156,7 +157,7 @@ final class MobilePlayerControls: UIView {
 
     /// The TV's transport-bar menus as menu buttons: tap opens the menu.
     func setMenus(_ menus: [UIMenu]) {
-        let buttons = menuRow.arrangedSubviews.compactMap { $0 as? UIButton }.filter { $0 !== castButton }
+        let buttons = menuRow.arrangedSubviews.compactMap { $0 as? UIButton }.filter { $0 !== castButton && !channelButtons.contains($0) }
         if buttons.count == menus.count {
             zip(buttons, menus).forEach { button, menu in
                 button.menu = menu
@@ -168,6 +169,7 @@ final class MobilePlayerControls: UIView {
         for menu in menus {
             menuRow.addArrangedSubview(menuButton(menu))
         }
+        keepChannelButtonsLast()
     }
 
     /// The cast button, first in the row (the live player; the VOD player lists Cast in Settings).
@@ -185,6 +187,38 @@ final class MobilePlayerControls: UIView {
         ])
         menuRow.insertArrangedSubview(button, at: 0)
         castButton = button
+    }
+
+    /// Channel down / up buttons, last in the row (the live player).
+    func setChannelStepActions(down: @escaping () -> Void, up: @escaping () -> Void) {
+        let steps: [(String, String, String, () -> Void)] = [
+            ("chevron.down", String(localized: "Previous Channel"), "player.channelDown", down),
+            ("chevron.up", String(localized: "Next Channel"), "player.channelUp", up),
+        ]
+        for (offset, step) in steps.enumerated() {
+            var config = Self.glassConfiguration()
+            config.image = UIImage(systemName: step.0)
+            let action = step.3
+            let button = UIButton(configuration: config, primaryAction: UIAction { _ in action() })
+            button.accessibilityLabel = step.1
+            button.accessibilityIdentifier = step.2
+            button.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                button.widthAnchor.constraint(equalToConstant: 44),
+                button.heightAnchor.constraint(equalToConstant: 44),
+            ])
+            menuRow.addArrangedSubview(button)
+            channelButtons.append(button)
+        }
+    }
+
+    /// The row hangs from its trailing edge, so the channel buttons stay put only as its last
+    /// two: menus that come and go (Subtitles, once captions are found) sit before them.
+    private func keepChannelButtonsLast() {
+        for button in channelButtons {
+            menuRow.removeArrangedSubview(button)
+            menuRow.addArrangedSubview(button)
+        }
     }
 
     private func menuButton(_ menu: UIMenu) -> UIButton {

@@ -15,6 +15,7 @@ extension LivePlayerViewController {
         view.addSubview(controls)
         controls.onClose = { [weak self] in self?.dismiss(animated: true) }
         controls.setCastAction { [weak self] in self?.openCastPicker() }
+        installMobileChannelSteps()
         // The row is an extra over AVKit's chrome: without that chrome (the software route) it
         // stays hidden rather than putting a tap recognizer on the player's view.
         mobileChromeTracker.allowsFallback = false
@@ -26,6 +27,14 @@ extension LivePlayerViewController {
         super.viewDidLayoutSubviews()
         guard mobileControls.superview === view, view.subviews.last !== mobileControls else { return }
         view.bringSubviewToFront(mobileControls)
+    }
+
+    /// Channel down / up in the menu row (`LiveLineup`), when the Live page has channels.
+    func installMobileChannelSteps() {
+        guard LiveLineup.active?.visibleChannels.isEmpty == false else { return }
+        mobileControls.setChannelStepActions(
+            down: { [weak self] in if let self { self.stepChannel(by: -1) } },
+            up: { [weak self] in if let self { self.stepChannel(by: 1) } })
     }
 
     var castMenuItems: [UIMenuElement] {
