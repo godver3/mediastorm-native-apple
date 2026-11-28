@@ -6,9 +6,9 @@ import UIKit
 @MainActor
 enum LivePlayback {
     static func play(_ channel: LiveChannel, program: EPGProgram?) {
-        // The guide's preview gives up its source first.
+        // The guide's preview goes quiet; it lets its source go at the player's first frame.
         #if os(tvOS)
-        LiveGuidePreview.active?.stop()
+        LiveGuidePreview.active?.handOff(to: channel)
         #endif
         let coordinator = PlaybackCoordinator.shared
         guard coordinator.resolving == nil, let engine = coordinator.sharedEngine else { return }
@@ -272,6 +272,9 @@ final class LivePlayerViewController: EnginePlayerViewController {
                 hideCover()
                 if inCatchupArchive { catchupArchive?.started = true; return }
                 log.info("first frame (route \(self.engine.videoRoute.rawValue))")
+                #if os(tvOS)
+                LiveGuidePreview.active?.handedOff()
+                #endif
                 tunePlayed = true
                 directStartTimer?.invalidate()
                 startRetuneRecovery()

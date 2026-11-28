@@ -6,8 +6,11 @@ import SwiftUI
 /// The guide's preview (a device setting, off by default, switched on the Live page's More
 /// menu): the focused channel plays in the info panel once focus has rested on it a moment, as
 /// a traditional guide's picture-in-guide. It plays a server HLS session through its own tile
-/// player (`MultiscreenTilePlayer`), never the full-screen player's engine; it stops when a
-/// channel opens full screen (`LivePlayback.play`) and picks up again once the player closes.
+/// player (`MultiscreenTilePlayer`), never the full-screen player's engine. When a channel opens
+/// full screen (`LivePlayback.play`) it goes quiet but keeps its server session until the player's
+/// first frame (`handOff` / `handedOff`): the server lets the full-screen direct stream ride the
+/// preview's provider connection, so the channel starts at once instead of re-tuning. It picks up
+/// again once the player closes.
 @MainActor
 final class LiveGuidePreview: ObservableObject {
     static let settingKey = "live.guidePreview"
@@ -25,6 +28,11 @@ final class LiveGuidePreview: ObservableObject {
     private var tuneTask: Task<Void, Never>?
     private var paused = false
     private var closed: AnyCancellable?
+    /// Quiet behind the full-screen player, holding the provider connection until its first frame.
+    private var handingOff = false
+    private var handOffTimeout: Task<Void, Never>?
+    /// The player gets this long to show a frame before the preview lets go anyway.
+    static let handOffLimit: Duration = .seconds(10)
     private let log = AppLog(category: "live")
     /// Focus resting this long tunes: scrolling past channels opens nothing.
     static let settle: Duration = .milliseconds(900)
@@ -54,8 +62,35 @@ final class LiveGuidePreview: ObservableObject {
         }
     }
 
+    /// A channel is opening full screen: mute and stop tuning, but keep the session (and so the
+    /// server's provider connection) until `handedOff`. Another channel than the preview's has
+    /// nothing to share, so that just stops.
+    func handOff(to next: LiveChannel) {
+        guard channel?.id == next.id, sessionID != nil, !failed else { stop(); return }
+        paused = true
+        handingOff = true
+        tuneTask?.cancel()
+        player.setAudible(false)
+        handOffTimeout?.cancel()
+        handOffTimeout = Task { [weak self] in
+            try? await Task.sleep(for: Self.handOffLimit)
+            guard !Task.isCancelled else { return }
+            self?.handedOff()
+        }
+        log.info("guide preview: handing \(next.name) to the player")
+    }
+
+    /// The full-screen player shows its first frame: let the source go.
+    func handedOff() {
+        guard handingOff else { return }
+        stop()
+    }
+
     /// A channel is opening full screen (or the guide went away): stop and free the source.
     func stop(pausing: Bool = true) {
+        handingOff = false
+        handOffTimeout?.cancel()
+        player.setAudible(true)
         paused = pausing
         tuneTask?.cancel()
         player.play(nil)
@@ -73,6 +108,13 @@ final class LiveGuidePreview: ObservableObject {
     private func resume() {
         guard paused, Self.active === self else { return }
         paused = false
+        if handingOff {
+            // The player closed before its first frame: the preview never stopped, so just unmute.
+            handingOff = false
+            handOffTimeout?.cancel()
+            player.setAudible(true)
+            return
+        }
         let target = wanted
         wanted = nil
         focus(target)
