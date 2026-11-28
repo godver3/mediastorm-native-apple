@@ -55,6 +55,10 @@ struct LandscapeCard: View {
                 Button { LivePlayback.play(channel, program: program) } label: { artwork }
                     .cardLift()
                     .accessibilityLabel("\(card.title), \(card.subtitle)")
+            case let .recording(recording):
+                Button { RecordingPlayback.play(recording) } label: { artwork }
+                    .cardLift()
+                    .accessibilityLabel("\(card.title), \(card.subtitle)")
             case let .library(entry):
                 LibraryEntryLink(entry: entry) { artwork }
                     .cardLift()

@@ -225,6 +225,10 @@ struct PlannedShelf: Identifiable, Sendable {
             let cards = try await APIClient.shared.favoriteChannelCards(limit: cap)
             return HomeShelf(id: id, title: config.title, cards: cards, cap: cap)
 
+        case .recordings:
+            let cards = try await APIClient.shared.recordingCards(limit: cap)
+            return HomeShelf(id: id, title: config.title, cards: cards, cap: cap)
+
         case .watchTogether:
             return HomeShelf(id: id, title: config.title, cards: try await WatchTogetherShelf.cards(), cap: cap)
 

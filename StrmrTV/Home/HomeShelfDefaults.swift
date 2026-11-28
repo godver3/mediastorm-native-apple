@@ -19,6 +19,7 @@ enum HomeShelfDefaults {
         ["id": "trending-tv", "name": "Trending TV Shows", "enabled": true, "order": 10],
         ["id": "streaming-services", "name": "Streaming Services", "enabled": true, "order": 11],
         ["id": "live-favorites", "name": "Favorite Channels", "enabled": false, "order": 12],
+        ["id": "recordings", "name": "Recordings", "enabled": false, "order": 13],
         ["id": "popular-on-server", "name": "Popular on This Server", "enabled": false, "order": 13, "limit": 20,
          "activityWindowDays": 90, "minimumProfiles": 2],
         ["id": "recently-watched", "name": "Recently Watched", "enabled": false, "order": 14, "limit": 20,
@@ -88,6 +89,9 @@ enum HomeShelfDefaults {
         if !has("live-favorites") {
             insert(["id": "live-favorites", "name": "Favorite Channels", "enabled": false],
                    at: after("streaming-services", else: last))
+        }
+        if !has("recordings") {
+            insert(["id": "recordings", "name": "Recordings", "enabled": false], at: after("live-favorites", else: last))
         }
         if !has("dashboard") {
             insert(["id": "dashboard", "name": "Dashboard", "enabled": false], at: after("recently-watched", else: last))

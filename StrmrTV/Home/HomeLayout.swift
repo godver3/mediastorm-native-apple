@@ -141,7 +141,7 @@ enum ShelfStyle: String, CaseIterable, Identifiable, Sendable {
 
     private static let landscapeShelfIDs: Set<String> = [
         HomeShelf.continueWatchingID, "my-upcoming", "watch-something", "dashboard", "streaming-services",
-        "recently-watched", "watch-together", "tonight", "live-favorites",
+        "recently-watched", "watch-together", "tonight", "live-favorites", "recordings",
     ]
 }
 

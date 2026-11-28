@@ -10,6 +10,8 @@ enum HomeLink: Hashable {
     case action(HomeAction)
     /// A favorite channel (and what it airs now): tunes it in the live player.
     case channel(LiveChannel, program: EPGProgram?)
+    /// A Live TV recording: plays it in the recording player.
+    case recording(Recording)
     /// An unmatched library title, which has no details page: plays the file, or opens the
     /// show's library episodes (`LibraryEntryLink`). Matched library titles open `details`.
     case library(LibraryEntry)

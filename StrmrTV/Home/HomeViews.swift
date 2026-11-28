@@ -140,7 +140,7 @@ enum HomeViews {
     /// dashboard and Tonight rows on Movies or Shows, nor rows of the other media type.
     static func shelfAllowed(_ shelf: ShelfConfig, _ filter: HomeMediaFilter) -> Bool {
         if filter == .all { return true }
-        if ["live-favorites", "dashboard", "tonight"].contains(shelf.id) { return false }
+        if ["live-favorites", "recordings", "dashboard", "tonight"].contains(shelf.id) { return false }
         if filter == .movies, ["trending-tv", "my-upcoming", "my-recently-aired"].contains(shelf.id) { return false }
         if filter == .shows, shelf.id == "trending-movies" { return false }
         let type = [shelf.addonCatalogType, shelf.tmdbMediaType, shelf.simklMediaType]

@@ -19,6 +19,8 @@ enum HomeSource: Equatable, Sendable {
     case hub([HubLink])
     /// The profile's favorite live channels.
     case liveFavorites
+    /// The profile's Live TV recordings.
+    case recordings
     /// Today's Top 10 in the hero (`HomeShelf.promotedTopTenID`).
     case promotedTopTen
     /// A local, Plex or Jellyfin library's newest titles.
@@ -37,7 +39,7 @@ enum HomeSource: Equatable, Sendable {
     /// Rows that change after playback or a Continue Watching hide.
     var followsPlayback: Bool {
         switch self {
-        case .continueWatching, .upcoming, .setAside, .dashboard: true
+        case .continueWatching, .upcoming, .setAside, .dashboard, .recordings: true
         case let .list(list, _): list == .permanentPrequeue
         default: false
         }
@@ -63,6 +65,7 @@ enum HomeSource: Equatable, Sendable {
         case "my-recently-aired": self = .recentlyAired(config.calendarSources)
         case "dashboard": self = .dashboard
         case "live-favorites": self = .liveFavorites
+        case "recordings": self = .recordings
         case "watch-together": self = .watchTogether
         case HomeShelf.promotedTopTenID: self = .promotedTopTen
         case "watch-something": self = .watchSomething(hasAI: settings.hasAI)

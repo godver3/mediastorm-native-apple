@@ -42,3 +42,29 @@ extension HomeCard {
                   logoURL: channel.logoURL?.absoluteString, logoTile: airing?.icon == nil)
     }
 }
+
+
+/// The Recordings row (`recordings`): the profile's playable Live TV recordings, the one
+/// still recording first, then newest first. Select plays it in the recording player.
+extension APIClient {
+    func recordingCards(limit: Int) async throws -> [HomeCard] {
+        try await recordings()
+            .filter(\.canPlay)
+            .sorted { ($0.status == .running ? 1 : 0, $0.startAt) > ($1.status == .running ? 1 : 0, $1.startAt) }
+            .prefix(limit)
+            .map(HomeCard.init(recording:))
+    }
+}
+
+extension HomeCard {
+    init(recording: Recording) {
+        let when = recording.startAt.formatted(date: .abbreviated, time: .shortened)
+        let context = recording.status == .running ? String(localized: "Recording now") : when
+        self.init(id: "recording:\(recording.id)", link: .recording(recording),
+                  title: recording.displayTitle,
+                  subtitle: [recording.channelName, context].filter { !$0.isEmpty }.joined(separator: " · "),
+                  overview: recording.description,
+                  backdropURL: nil, logoURL: nil, logoTile: true)
+        symbol = "record.circle"
+    }
+}

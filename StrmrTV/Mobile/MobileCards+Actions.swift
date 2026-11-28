@@ -42,6 +42,10 @@ struct MobileCardLink<Label: View>: View {
             Button { LivePlayback.play(channel, program: program) } label: { label }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(card.title), \(card.subtitle)")
+        case let .recording(recording):
+            Button { RecordingPlayback.play(recording) } label: { label }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(card.title), \(card.subtitle)")
         case let .library(entry):
             LibraryEntryLink(entry: entry) { label }
                 .buttonStyle(.plain)
