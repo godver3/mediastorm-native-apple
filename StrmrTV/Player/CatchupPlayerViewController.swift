@@ -6,6 +6,9 @@ import UIKit
 @MainActor
 enum CatchupPlayback {
     static func play(_ channel: LiveChannel, program: EPGProgram) {
+        #if os(tvOS)
+        LiveGuidePreview.active?.stop()
+        #endif
         let coordinator = PlaybackCoordinator.shared
         guard coordinator.resolving == nil, let engine = coordinator.sharedEngine else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

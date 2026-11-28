@@ -5,6 +5,10 @@ struct GuideInfoPanel: View {
     let channel: LiveChannel?
     let program: EPGProgram?
     let now: Date
+    #if os(tvOS)
+    /// The guide's preview, when it is on: the picture in place of the logo.
+    var preview: LiveGuidePreview?
+    #endif
 
     var body: some View {
         HStack(alignment: .top, spacing: 48) {
@@ -44,15 +48,25 @@ struct GuideInfoPanel: View {
                 }
             }
             Spacer(minLength: 0)
-            if let channel {
+            #if os(tvOS)
+            if let preview {
+                LiveGuidePreviewView(preview: preview, player: preview.player, channel: channel)
+            } else if let channel {
+                logo(channel)
+            }
+            #else
+            if let channel { logo(channel) }
+            #endif
+        }
+    }
+
+    private func logo(_ channel: LiveChannel) -> some View {
                 VStack(alignment: .trailing, spacing: 8) {
                     ChannelLogo(channel: channel, size: CGSize(width: 220, height: 110), font: .largeTitle, namesChannel: false)
                     Text(channel.name).font(.caption.weight(.semibold)).lineLimit(1)
                     if let group = channel.group { Text(group).font(.caption2).foregroundStyle(.secondary) }
                 }
                 .frame(width: 320, alignment: .trailing)
-            }
-        }
     }
 
     private func details(_ p: EPGProgram) -> String {

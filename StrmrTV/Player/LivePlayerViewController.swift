@@ -6,6 +6,10 @@ import UIKit
 @MainActor
 enum LivePlayback {
     static func play(_ channel: LiveChannel, program: EPGProgram?) {
+        // The guide's preview gives up its source first.
+        #if os(tvOS)
+        LiveGuidePreview.active?.stop()
+        #endif
         let coordinator = PlaybackCoordinator.shared
         guard coordinator.resolving == nil, let engine = coordinator.sharedEngine else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

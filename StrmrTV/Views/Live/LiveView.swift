@@ -112,6 +112,10 @@ private struct LiveControls: View {
     var focus: FocusState<LiveControl?>.Binding
     /// In the multiscreen picker: no Recordings or Multiscreen.
     let picking: Bool
+    #if os(tvOS)
+    @AppStorage(LiveGuidePreview.settingKey) private var guidePreview = false
+    @AppStorage(LiveGuidePreview.largeKey) private var guidePreviewLarge = false
+    #endif
     let openRecordings: () -> Void
     @ObservedObject private var resume = MultiscreenResume.shared
 
@@ -167,6 +171,19 @@ private struct LiveControls: View {
                 Toggle(isOn: $store.showHidden) {
                     Label("Show Hidden Channels", systemImage: "eye.slash")
                 }
+                #if os(tvOS)
+                if !picking {
+                    // The guide plays the focused channel in its info panel (off by default).
+                    Toggle(isOn: $guidePreview) {
+                        Label("Guide Preview", systemImage: "pip")
+                    }
+                    if guidePreview {
+                        Toggle(isOn: $guidePreviewLarge) {
+                            Label("Large Guide Preview", systemImage: "rectangle.inset.topright.filled")
+                        }
+                    }
+                }
+                #endif
                 Button {
                     Task { await store.refresh() }
                 } label: {

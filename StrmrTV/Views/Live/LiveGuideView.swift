@@ -17,12 +17,44 @@ struct LiveGuideView: View {
     @State private var width: CGFloat = 0
     /// Rows on screen, kept out of view state so scrolling doesn't redraw the guide.
     @State private var onScreen = OnScreen()
+    #if os(tvOS)
+    @AppStorage(LiveGuidePreview.settingKey) private var previewSetting = false
+    @Environment(\.liveChannelPick) private var guidePick
+    @AppStorage(LiveGuidePreview.largeKey) private var previewLarge = false
+    /// Not in the multiscreen picker, whose screens already hold the provider's connections.
+    private var previewOn: Bool { previewSetting && guidePick == nil }
+    @StateObject private var preview = LiveGuidePreview()
+    #endif
 
     static let span: TimeInterval = 2 * 3600
     static let step: TimeInterval = 1800
     static let channelWidth: CGFloat = 300
     static let rowHeight: CGFloat = 80
     static let rowSpacing: CGFloat = 10
+
+    private var panelHeight: CGFloat {
+        #if os(tvOS)
+        previewOn ? LiveGuidePreviewView.panelHeight(large: previewLarge) : 190
+        #else
+        190
+        #endif
+    }
+
+    @ViewBuilder private func guideInfoPanel(channel: LiveChannel?, program: EPGProgram?) -> some View {
+        #if os(tvOS)
+        GuideInfoPanel(channel: channel, program: program, now: now, preview: previewOn ? preview : nil)
+            // Only a guide cell's channel plays: focus up on the controls keeps what is playing.
+            .onChange(of: focus?.channel) { _, id in
+                guard previewOn, let id else { return }
+                preview.focus(store.visibleChannels.first { $0.id == id })
+            }
+            .onChange(of: previewOn) { _, on in if on { preview.activate() } else { preview.stop(pausing: false) } }
+            .onAppear { if previewOn { preview.activate() } }
+            .onDisappear { preview.stop(pausing: false) }
+        #else
+        GuideInfoPanel(channel: channel, program: program, now: now)
+        #endif
+    }
 
     private var windowEnd: Date { windowStart.addingTimeInterval(Self.span) }
     /// Points per second of airtime.
@@ -39,9 +71,8 @@ struct LiveGuideView: View {
         let shown = focus ?? (store.focusMemory as? GuideCellID)
         let focused = shown.flatMap { id in channels.first { $0.id == id.channel } }
         VStack(alignment: .leading, spacing: 0) {
-            GuideInfoPanel(channel: focused ?? channels.first, program: focused.flatMap { program(for: shown!, in: $0) },
-                           now: now)
-                .frame(height: 190, alignment: .top)
+            guideInfoPanel(channel: focused ?? channels.first, program: focused.flatMap { program(for: shown!, in: $0) })
+                .frame(height: panelHeight, alignment: .top)
                 .padding(.horizontal, CardGridLayout.inset)
             TimeRuler(windowStart: windowStart, scale: scale, now: now)
                 .padding(.leading, CardGridLayout.inset + Self.channelWidth)

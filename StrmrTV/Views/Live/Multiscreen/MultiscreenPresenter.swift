@@ -7,6 +7,9 @@ import UIKit
 @MainActor
 enum MultiscreenPresenter {
     static func open(_ entry: MultiscreenEntry, over presenter: UIViewController? = nil) {
+        #if os(tvOS)
+        LiveGuidePreview.active?.stop()
+        #endif
         guard let top = presenter.map(topmost) ?? topViewController(), !(top is MultiscreenHostController) else { return }
         top.present(MultiscreenHostController(entry: entry), animated: true)
     }
