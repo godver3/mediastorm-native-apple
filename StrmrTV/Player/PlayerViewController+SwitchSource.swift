@@ -77,6 +77,10 @@ extension PlayerViewController {
         if let active = activeSubtitle {
             subtitle = engine.subtitleTracks.first { $0.id == active }?.language
                 .map { .language($0, forced: engine.subtitleTracks.first { $0.id == active }?.isForced ?? false) } ?? .unchanged
+        } else if engine.audioTracks.isEmpty && engine.subtitleTracks.isEmpty {
+            // The source never opened (no tracks loaded), so Off isn't a choice the viewer
+            // made: leave the new source's own subtitle pick.
+            subtitle = .unchanged
         } else {
             subtitle = .off
         }
