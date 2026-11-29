@@ -100,4 +100,11 @@ extension EnginePlayerViewController {
         }
     }
 }
+#else
+import UIKit
+
+/// iOS has no held-press repeat: an arrow press (hardware keyboard) seeks one 10 s step.
+extension EnginePlayerViewController {
+    func beginHeldSeek(direction: Double) { transportSeek(by: direction * 10) }
+}
 #endif
