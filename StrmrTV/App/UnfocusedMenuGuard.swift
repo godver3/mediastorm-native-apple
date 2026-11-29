@@ -65,8 +65,11 @@ final class UnfocusedMenuGuard: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         target = nil
-        // A button's menu closing still holds focus, outside the player and any page.
+        // A menu closing still holds focus on its cells, outside the player and any page:
+        // Menu then would leave the app, or pop the page under it.
         if MenuCloseGate.shared.isClosing { return true }
+        if let window = recognizer.view as? UIWindow,
+           Self.focusIsInClosingMenu(UIFocusSystem.focusSystem(for: window)?.focusedItem) { return true }
         guard let window = recognizer.view as? UIWindow, let root = window.rootViewController,
               !LongPressModalGate.shared.requested else { return false }
         // A modal or the player that is up handles its own presses (the player's aren't
@@ -105,6 +108,20 @@ final class UnfocusedMenuGuard: NSObject, UIGestureRecognizerDelegate {
         while let controller = current {
             if controller.isBeingPresented || controller.isBeingDismissed { return true }
             current = controller.presentedViewController
+        }
+        return false
+    }
+
+    /// Whether focus is still on a context menu (a SwiftUI `Menu`, a `.menu` picker, a button's
+    /// menu) that has begun closing. Its container sits under the window and turns interaction
+    /// off as the dismissal starts; it has no public API, so it is matched by class name.
+    private static func focusIsInClosingMenu(_ item: UIFocusItem?) -> Bool {
+        var environment: UIFocusEnvironment? = item
+        while let current = environment {
+            if let view = current as? UIView, NSStringFromClass(type(of: view)).hasSuffix("ContextMenuContainerView") {
+                return !view.isUserInteractionEnabled
+            }
+            environment = current.parentFocusEnvironment
         }
         return false
     }
