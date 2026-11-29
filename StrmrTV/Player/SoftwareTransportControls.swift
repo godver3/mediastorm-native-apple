@@ -75,6 +75,15 @@ final class TransportMenuButton: TransportGlassButton {
         let symbol = UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold)
         setImage(element.image?.withConfiguration(symbol), for: .normal)
     }
+
+    #if os(tvOS)
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                         willEndFor configuration: UIContextMenuConfiguration,
+                                         animator: UIContextMenuInteractionAnimating?) {
+        super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+        MenuCloseGate.shared.menuWillClose(animator)
+    }
+    #endif
 }
 
 /// AVKit's contextual action (Skip Intro, Next Episode): a glass capsule above the row.
