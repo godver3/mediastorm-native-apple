@@ -68,10 +68,13 @@ final class UnfocusedMenuGuard: NSObject, UIGestureRecognizerDelegate {
         guard let window = recognizer.view as? UIWindow, let root = window.rootViewController,
               !LongPressModalGate.shared.requested else { return false }
         // A modal or the player that is up handles its own presses (the player's aren't
-        // always through focus); one still animating in or out has nothing focused yet.
+        // always through focus); one still animating in or out has nothing focused yet. That
+        // holds at any depth: a track menu or page over the player that is closing leaves
+        // focus nowhere, and the player ignores presses while something sits on it.
         let presented = root.presentedViewController
-        if let presented, !presented.isBeingPresented, !presented.isBeingDismissed { return false }
-        let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
+        if Self.presentationIsAnimating(above: root) { return focused(in: window) == nil }
+        if presented != nil { return false }
+        let focused = focused(in: window)
         if presented == nil, let navigation = Self.pushedStack(in: root),
            !Self.focus(focused, reaches: { $0 === navigation }) {
             target = navigation
@@ -88,6 +91,20 @@ final class UnfocusedMenuGuard: NSObject, UIGestureRecognizerDelegate {
                            shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
         guard let tap = other as? UITapGestureRecognizer, tap !== gestureRecognizer else { return false }
         return tap.allowedPressTypes.contains(NSNumber(value: UIPress.PressType.menu.rawValue))
+    }
+
+    private func focused(in window: UIWindow) -> UIFocusItem? {
+        UIFocusSystem.focusSystem(for: window)?.focusedItem
+    }
+
+    /// Whether any controller in the presentation chain over `root` is animating in or out.
+    private static func presentationIsAnimating(above root: UIViewController) -> Bool {
+        var current = root.presentedViewController
+        while let controller = current {
+            if controller.isBeingPresented || controller.isBeingDismissed { return true }
+            current = controller.presentedViewController
+        }
+        return false
     }
 
     /// SwiftUI's focus items aren't all views, so this walks focus environments, not superviews.
