@@ -23,6 +23,10 @@ final class SoftwareTransportHUD: UIView {
     private let buttonRow = UIStackView()
     private let info: TransportInfoPanel
     private var actionButton: TransportActionButton?
+    /// The capsule sits above the row while the bar is up and drops to the bottom corner
+    /// when it's hidden, as AVKit's contextual action does.
+    private var actionAboveRow: NSLayoutConstraint?
+    private var actionAtBottom: NSLayoutConstraint?
     private let preview = ScrubPreviewView()
     /// The time of day, top right; fades with the bar (Settings › Appearance › Show Clock).
     private let clockLabel = PlayerClockLabel()
@@ -266,6 +270,8 @@ final class SoftwareTransportHUD: UIView {
             guard let actionButton else { return }
             actionButton.removeFromSuperview()
             self.actionButton = nil
+            actionAboveRow = nil
+            actionAtBottom = nil
             onFocusChange?()
             return
         }
@@ -274,12 +280,19 @@ final class SoftwareTransportHUD: UIView {
         button.focusable = { [weak self] in !(self?.rowFocused ?? true) }
         button.translatesAutoresizingMaskIntoConstraints = false
         addSubview(button)
-        NSLayoutConstraint.activate([
-            button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.inset),
-            button.bottomAnchor.constraint(equalTo: buttonRow.topAnchor, constant: -30),
-        ])
+        button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.inset).isActive = true
+        actionAboveRow = button.bottomAnchor.constraint(equalTo: buttonRow.topAnchor, constant: -30)
+        actionAtBottom = button.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.inset)
         actionButton = button
+        placeAction(barShowing: isShowing)
         onFocusChange?()
+    }
+
+    private func placeAction(barShowing: Bool) {
+        // Deactivate before activating so the two never conflict.
+        let (on, off) = barShowing ? (actionAboveRow, actionAtBottom) : (actionAtBottom, actionAboveRow)
+        off?.isActive = false
+        on?.isActive = true
     }
 
     private func dimBar(_ dimmed: Bool) {
@@ -371,7 +384,11 @@ final class SoftwareTransportHUD: UIView {
     /// focus or the Info card is open.
     func flash() {
         hideWork?.cancel()
-        UIView.animate(withDuration: 0.2) { self.chrome.alpha = 1 }
+        placeAction(barShowing: true)
+        UIView.animate(withDuration: 0.2) {
+            self.chrome.alpha = 1
+            self.layoutIfNeeded()
+        }
         onVisibility?(true)
         let work = DispatchWorkItem { [weak self] in
             guard let self, !paused, !rowFocused, !isInfoShowing else { return }
@@ -387,7 +404,11 @@ final class SoftwareTransportHUD: UIView {
         releaseRow()
         info.alpha = 0
         buttonRow.alpha = 1
-        UIView.animate(withDuration: 0.4) { self.chrome.alpha = 0 }
+        placeAction(barShowing: false)
+        UIView.animate(withDuration: 0.4) {
+            self.chrome.alpha = 0
+            self.layoutIfNeeded()
+        }
         onVisibility?(false)
     }
 }
