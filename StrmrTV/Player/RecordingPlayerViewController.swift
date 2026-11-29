@@ -59,7 +59,6 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
     /// Fresh sessions opened after an early end; bounded so a dead source can't loop.
     private var resumes = 0
     private static let resumeBudget = 3
-    private static let seekStep: Double = 10
     var scrubTarget: Double?
     private var scrubCommit: DispatchWorkItem?
 
@@ -295,7 +294,7 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
         case .select, .playPause: engine.togglePlayPause()
         case .leftArrow, .rightArrow:
             guard !hud.rowFocused, !handleTransportNavigation(press.type) else { return }
-            seek(by: press.type == .leftArrow ? -Self.seekStep : Self.seekStep)
+            beginHeldSeek(direction: press.type == .leftArrow ? -1 : 1)
         case .upArrow, .downArrow:
             _ = handleTransportNavigation(press.type)
             return
@@ -312,6 +311,8 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
         mobileControls.setDetails(info.summary)
     }
     #endif
+
+    override func transportSeek(by delta: Double) { seek(by: delta) }
 
     /// A run of presses is one seek: the target moves with each press (and the readout with it),
     /// and the seek goes out once the presses pause.

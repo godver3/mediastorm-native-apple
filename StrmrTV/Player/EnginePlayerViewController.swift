@@ -42,6 +42,17 @@ class EnginePlayerViewController: AVPlayerViewController {
     }
     /// The debounced `setAudioDelay` after Audio Offset presses (`+AudioOffset`).
     var audioOffsetTask: Task<Void, Never>?
+    #if os(tvOS)
+    /// A held Left / Right's repeat, the swipe-to-scrub recognizer and its sub-second remainder
+    /// (`+SeekHold`); internal for that file.
+    var seekHoldTimer: Timer?
+    var swipeScrub: UIPanGestureRecognizer?
+    var swipeScrubCarry: Double = 0
+    #endif
+
+    /// Moves the transport's pending seek by `delta` seconds (a press, a held press's repeat, a
+    /// swipe); players that seek override it. A run of calls should commit as one seek.
+    @objc dynamic func transportSeek(by delta: Double) {}
 
     init(engine: AetherEngine, logCategory: String) {
         self.engine = engine

@@ -29,7 +29,6 @@ final class PlayerViewController: EnginePlayerViewController {
     var scrubTarget: Double?
     var scrubCommit: DispatchWorkItem?
     var previewIndex: Int?
-    static let scrubStep: Double = 10
     var activeSegment: SkipSegment?
     /// A segment whose button was dismissed with Menu; it isn't offered again.
     var dismissedSegment: SkipSegment?

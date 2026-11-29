@@ -35,7 +35,6 @@ final class CatchupPlayerViewController: EnginePlayerViewController {
     private var lastPosition: Double = 0
     private lazy var cover = LiveLoadingCover(channel: channel, program: program)
     private lazy var softwareHUD = SoftwareTransportHUD(title: program.title, subtitle: channel.name)
-    private static let seekStep: Double = 10
     private var scrubTarget: Double?
     private var scrubCommit: DispatchWorkItem?
 
@@ -163,7 +162,7 @@ final class CatchupPlayerViewController: EnginePlayerViewController {
             engine.togglePlayPause()
         case .leftArrow, .rightArrow:
             guard !hud.rowFocused, !handleTransportNavigation(press.type) else { return }
-            seek(by: press.type == .leftArrow ? -Self.seekStep : Self.seekStep)
+            beginHeldSeek(direction: press.type == .leftArrow ? -1 : 1)
         case .upArrow, .downArrow:
             _ = handleTransportNavigation(press.type)
             return
@@ -175,6 +174,8 @@ final class CatchupPlayerViewController: EnginePlayerViewController {
         }
         hud.flash()
     }
+
+    override func transportSeek(by delta: Double) { seek(by: delta) }
 
     /// A run of presses is one seek, sent once the presses pause.
     private func seek(by delta: Double) {

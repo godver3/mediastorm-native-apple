@@ -20,6 +20,9 @@ extension EnginePlayerViewController {
             streamInfoTab.didMove(toParent: self)
         }
         Self.fill(hud, in: view)
+        #if os(tvOS)
+        installSwipeScrub()
+        #endif
         if let cover, cover.superview === view {
             view.insertSubview(hud, belowSubview: cover)
         } else {

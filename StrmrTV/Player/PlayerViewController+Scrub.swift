@@ -19,7 +19,7 @@ extension PlayerViewController {
             engine.togglePlayPause()
         case .leftArrow, .rightArrow:
             guard !hud.rowFocused, !handleTransportNavigation(press.type) else { return true }
-            scrub(by: press.type == .leftArrow ? -Self.scrubStep : Self.scrubStep)
+            beginHeldSeek(direction: press.type == .leftArrow ? -1 : 1)
         case .upArrow, .downArrow:
             return handleTransportNavigation(press.type)
         case .menu:
@@ -62,6 +62,8 @@ extension PlayerViewController {
                          chapterTimes: engine.mediaChapters.map(\.startSeconds))
         }
     }
+
+    override func transportSeek(by delta: Double) { scrub(by: delta) }
 
     /// Moves the pending seek by `delta` and shows its preview; the seek itself is sent
     /// once presses stop for a moment.
