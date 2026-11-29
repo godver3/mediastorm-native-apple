@@ -58,13 +58,15 @@ final class UnfocusedMenuGuard: NSObject, UIGestureRecognizerDelegate {
 
     @objc private func menuPressed() {
         let log = AppLog(category: "navigation")
-        guard let target else { return log.debug("Menu with nothing (or only the tab bar) focused: dropped") }
+        guard let target else { return log.debug("Menu with nothing focused (or a menu closing, or only the tab bar): dropped") }
         log.debug("Menu with no focus on the page: going back")
         target.popViewController(animated: true)
     }
 
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         target = nil
+        // A button's menu closing still holds focus, outside the player and any page.
+        if MenuCloseGate.shared.isClosing { return true }
         guard let window = recognizer.view as? UIWindow, let root = window.rootViewController,
               !LongPressModalGate.shared.requested else { return false }
         // A modal or the player that is up handles its own presses (the player's aren't

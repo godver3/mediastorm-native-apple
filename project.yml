@@ -56,7 +56,6 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        NSPrincipalClass: StrmrApplication
         UIRequiredDeviceCapabilities: [arm64]
         UIUserInterfaceStyle: Dark
         UIAppSupportsHDR: true
