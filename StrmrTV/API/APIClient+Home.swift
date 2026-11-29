@@ -83,7 +83,8 @@ extension APIClient {
     /// Streams playing on the server right now, for the Dashboard row.
     func dashboardStreams() async throws -> [DashboardStream] {
         struct Response: Decodable { let streams: LossyArray<DashboardStream>? }
-        let response: Response = try await send("GET", "/api/dashboard/shelf", promptOnLock: false, timeout: 15)
+        let response: Response = try await send("GET", "/api/dashboard/shelf",
+                                                    query: ["userId": profileID], promptOnLock: false, timeout: 15)
         return response.streams?.elements ?? []
     }
 
