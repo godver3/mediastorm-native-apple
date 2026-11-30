@@ -11,7 +11,9 @@ struct SearchView: View {
     private var profile: Profile? { AppSession.shared.profile }
     /// The suggestions rail, only while a query is typed; never on kids profiles (Expo's
     /// `canProfileAccessSearchGroupings`).
-    private var showsRail: Bool { store.hasQuery && profile?.isKidsProfile != true }
+    private var showsRail: Bool { store.hasQuery && !store.aiMode && profile?.isKidsProfile != true }
+    /// The AI toggle, when the server has an AI provider; never on kids profiles.
+    private var showsAIToggle: Bool { store.aiAvailable && profile?.isKidsProfile != true }
     @Environment(\.sidebarInset) private var sidebarInset
 
     var body: some View {
@@ -19,10 +21,14 @@ struct SearchView: View {
             CuratedSearchNotice()
         } else {
             content
-                .searchable(text: $store.query, prompt: "Movies, shows and people")
+                .searchable(text: $store.query, prompt: store.aiMode ? "Describe what you want to watch" : "Movies, shows and people")
+                .onSubmit(of: .search) { store.submitAI() }
                 // The search field starts at the top left, under the side menu's pill.
                 .padding(.top, sidebarInset)
-                .task { store.loadTopTen() }
+                .task {
+                    store.loadTopTen()
+                    if profile?.isKidsProfile != true { store.loadAIStatus() }
+                }
         }
     }
 
@@ -62,6 +68,37 @@ struct SearchView: View {
     @ViewBuilder
     private var results: some View {
         VStack(alignment: .leading, spacing: 30) {
+            if showsAIToggle {
+                SearchAIControls(store: store)
+            }
+            if store.aiMode {
+                aiResults
+            } else {
+                titleResults
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var aiResults: some View {
+        if store.isLoading {
+            VStack(spacing: 20) {
+                ProgressView()
+                Text("Asking AI…").foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity).padding(.top, 100)
+        } else if !store.titles.isEmpty {
+            grid
+        } else if store.aiAsked {
+            SearchEmptyNotice(systemImage: "sparkles", message: store.aiError ?? String(localized: "The AI found nothing for that description"))
+        } else {
+            SearchEmptyNotice(systemImage: "sparkles", message: String(localized: "Describe what you'd like to watch, like \"christmas movies\", then choose Ask AI"))
+        }
+    }
+
+    @ViewBuilder
+    private var titleResults: some View {
+        VStack(alignment: .leading, spacing: 30) {
             if let notice = store.hasQuery && store.resultQuery == store.normalizedQuery && !store.loading ? store.notice : nil {
                 HStack(spacing: 30) {
                     Text(notice).foregroundStyle(.secondary)
@@ -76,12 +113,7 @@ struct SearchView: View {
             } else if !store.titles.isEmpty {
                 grid
             } else if store.notice == nil || !store.hasQuery {
-                VStack(spacing: 20) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 44)).foregroundStyle(.tertiary)
-                    Text("Enter another term to see matching titles").foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 100)
+                SearchEmptyNotice(systemImage: "magnifyingglass", message: String(localized: "Enter another term to see matching titles"))
             }
         }
     }
@@ -100,7 +132,7 @@ struct SearchView: View {
     private var grid: some View {
         let layout = layout
         return LazyVGrid(columns: layout.columns, alignment: .leading, spacing: 70) {
-            let ranked = !store.hasQuery
+            let ranked = !store.hasQuery && !store.aiMode
             ForEach(Array(uniqueTitles.enumerated()), id: \.element.id) { index, title in
                 if let person = PersonCard(title: title, width: layout.width) {
                     person

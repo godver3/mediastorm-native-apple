@@ -43,14 +43,32 @@ struct MobileSearchView: View {
             } else {
                 content
                     .searchable(text: $store.query, placement: .navigationBarDrawer(displayMode: .always),
-                                prompt: "Movies, shows and people")
+                                prompt: store.aiMode ? "Describe what you want to watch" : "Movies, shows and people")
                     .searchFocused($fieldFocused)
                     .searchScopes($scope, activation: .onSearchPresentation) {
                         ForEach(Scope.allCases) { Text($0.label).tag($0) }
                     }
                     .searchSuggestions { suggestions }
-                    .onSubmit(of: .search) { recents.add(store.normalizedQuery) }
-                    .task { store.loadTopTen() }
+                    .onSubmit(of: .search) {
+                        if store.aiMode { store.submitAI() } else { recents.add(store.normalizedQuery) }
+                    }
+                    .task {
+                        store.loadTopTen()
+                        if profile?.isKidsProfile != true { store.loadAIStatus() }
+                    }
+                    .toolbar {
+                        if store.aiAvailable, profile?.isKidsProfile != true {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    store.aiMode.toggle()
+                                } label: {
+                                    Image(systemName: store.aiMode ? "sparkles.rectangle.stack.fill" : "sparkles")
+                                }
+                                .tint(store.aiMode ? .accentColor : .secondary)
+                                .accessibilityLabel(store.aiMode ? "Turn off AI search" : "Turn on AI search")
+                            }
+                        }
+                    }
                     .onReceive(NotificationCenter.default.publisher(for: .mobileSearchTabReselected)) { _ in
                         focusField()
                     }
@@ -74,7 +92,7 @@ struct MobileSearchView: View {
 
     @ViewBuilder
     private var suggestions: some View {
-        if !store.hasQuery, !recents.items.isEmpty {
+        if !store.aiMode, !store.hasQuery, !recents.items.isEmpty {
             Section {
                 ForEach(recents.items, id: \.self) { recent in
                     Label(recent, systemImage: "clock.arrow.circlepath").searchCompletion(recent)
@@ -100,7 +118,15 @@ struct MobileSearchView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if let notice = store.hasQuery && store.resultQuery == store.normalizedQuery && !store.loading ? store.notice : nil {
+                if store.aiMode, store.aiAsked, let error = store.aiError {
+                    HStack {
+                        Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Retry") { store.submitAI() }.buttonStyle(.bordered).controlSize(.small)
+                    }
+                    .padding(.horizontal, 16)
+                }
+                if !store.aiMode, let notice = store.hasQuery && store.resultQuery == store.normalizedQuery && !store.loading ? store.notice : nil {
                     HStack {
                         Label(notice, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.secondary)
                         Spacer()
@@ -108,7 +134,7 @@ struct MobileSearchView: View {
                     }
                     .padding(.horizontal, 16)
                 }
-                if !store.hasQuery {
+                if !store.hasQuery, !store.aiMode {
                     Text("Top 10 Today").font(.title3.weight(.semibold)).padding(.horizontal, 16)
                 }
                 if !store.isLoading, !shown.isEmpty { grid }
@@ -122,7 +148,15 @@ struct MobileSearchView: View {
     @ViewBuilder
     private var placeholder: some View {
         if store.isLoading {
-            ProgressView()
+            ProgressView(store.aiMode ? "Asking AI…" : "")
+        } else if store.aiMode, shown.isEmpty {
+            if store.aiAsked, store.aiError == nil {
+                ContentUnavailableView("No AI Picks", systemImage: "sparkles",
+                                       description: Text("Try describing it another way."))
+            } else if !store.aiAsked {
+                ContentUnavailableView("AI Search", systemImage: "sparkles",
+                                       description: Text("Describe what you'd like to watch, like \"christmas movies\" or \"80s sci-fi with robots\", then tap Search."))
+            }
         } else if shown.isEmpty {
             if store.hasQuery, store.normalizedQuery.count >= SearchRanking.minQueryLength,
                store.resultQuery == store.normalizedQuery, store.notice == nil {
@@ -135,7 +169,7 @@ struct MobileSearchView: View {
     }
 
     private var grid: some View {
-        let ranked = !store.hasQuery
+        let ranked = !store.hasQuery && !store.aiMode
         return MobilePosterGrid(items: Array(shown.enumerated()).map { RankedTitle(rank: $0.offset + 1, title: $0.element) }) { entry in
             if entry.title.mediaType == "person", let tmdbID = entry.title.tmdbId {
                 MobilePersonCell(person: PersonRef(id: tmdbID, name: entry.title.name, profileURL: entry.title.poster?.url))

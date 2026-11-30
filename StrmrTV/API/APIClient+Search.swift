@@ -20,3 +20,24 @@ extension APIClient {
 private struct TopTenPage: Decodable {
     let items: [TrendingItem]
 }
+
+/// AI search: the server's AI picks for a description.
+extension APIClient {
+    /// `GET /api/recommendations/status`: whether the server has an AI provider configured.
+    func aiSearchAvailable() async throws -> Bool {
+        let status: AIStatus = try await send("GET", "/api/recommendations/status", query: ["userId": profileID])
+        return status.available
+    }
+
+    /// `GET /api/recommendations/custom?q=`, cached server-side per description. A first
+    /// answer can take well over the usual 30 s.
+    func aiSearch(_ prompt: String) async throws -> [Title] {
+        let page: TopTenPage = try await send("GET", "/api/recommendations/custom",
+                                              query: ["q": prompt, "userId": profileID], timeout: 120)
+        return page.items.map(\.title)
+    }
+}
+
+private struct AIStatus: Decodable {
+    let available: Bool
+}
