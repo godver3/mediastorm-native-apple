@@ -12,8 +12,9 @@ final class SearchStore: ObservableObject {
     @Published var query = "" {
         didSet {
             // Assigning inside `didSet` doesn't call it again.
-            if query.count > SearchRanking.maxQueryLength { query = SearchRanking.clamp(query) }
-            if trimmed(query) != trimmed(oldValue) { scheduleSearch() }
+            if query.count > maxQueryLength { query = String(query.prefix(maxQueryLength)) }
+            guard trimmed(query) != trimmed(oldValue) else { return }
+            if aiMode { aiQueryChanged() } else { scheduleSearch() }
         }
     }
     /// Top 10 Today, the grid before anything is typed (the Expo catalog rail was dropped
@@ -27,6 +28,19 @@ final class SearchStore: ObservableObject {
     /// Total or partial failure of the current query's searches.
     @Published private(set) var notice: String?
 
+    /// AI mode: the field holds a description ("christmas movies") the server's AI answers,
+    /// asked only on submit. Offered only when the server has an AI provider configured.
+    @Published var aiMode = false {
+        didSet { if aiMode != oldValue { aiModeChanged() } }
+    }
+    @Published var aiAvailable = false
+    @Published var aiResults: [Title] = []
+    @Published var aiResultQuery: String?
+    @Published var aiLoading = false
+    @Published var aiError: String?
+    var aiTask: Task<Void, Never>?
+    var aiStatusLoaded = false
+
     private var searchTask: Task<Void, Never>?
     private var topTenTask: Task<Void, Never>?
     private var topTenLoaded = false
@@ -36,16 +50,17 @@ final class SearchStore: ObservableObject {
 
     /// What the grid shows: the current query's results, or Top 10 Today.
     var titles: [Title] {
+        if aiMode { return aiResultQuery == normalizedQuery ? aiResults : [] }
         if hasQuery { return resultQuery == normalizedQuery ? results.map(\.title) : [] }
         return topTen
     }
 
-    var isLoading: Bool { hasQuery ? loading : topTenLoading }
+    var isLoading: Bool { aiMode ? aiLoading : hasQuery ? loading : topTenLoading }
 
     /// The rail once a query is typed: the query and result names.
-    var suggestions: [String] { SearchRanking.suggestions(query: normalizedQuery, titles: titles) }
+    var suggestions: [String] { aiMode ? [] : SearchRanking.suggestions(query: normalizedQuery, titles: titles) }
 
-    private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     // MARK: Top 10
 
@@ -71,12 +86,14 @@ final class SearchStore: ObservableObject {
     /// Runs the current query again (the Retry button).
     func retry() { scheduleSearch(debounce: false) }
 
-    private func scheduleSearch(debounce: Bool = true) {
+    /// `run: false` only clears title search (entering AI mode).
+    func scheduleSearch(debounce: Bool = true, run shouldRun: Bool = true) {
         searchTask?.cancel()
         // The previous query's results and errors go as soon as the text changes.
         results = []
         resultQuery = nil
         notice = nil
+        guard shouldRun else { loading = false; return }
         let query = normalizedQuery
         guard query.count >= SearchRanking.minQueryLength else {
             loading = false
