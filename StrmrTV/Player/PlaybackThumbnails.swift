@@ -6,9 +6,10 @@ import UIKit
 /// (Seekr's pre-made set first, the server's own ffmpeg generation as the fallback).
 ///
 /// Mirrors the Expo player's `usePlaybackThumbnails`: read the status straight away (cached
-/// sets come back immediately), ask for a Seekr-only start, and only if Seekr misses ask
-/// the server to generate them, which reads the source; on a WebDAV (usenet) path that
-/// waits until playback has run 15 s and is not buffering. Polls every 2 s while pending.
+/// sets come back immediately), ask for a Seekr-only start (titles with an IMDb / TMDB ID),
+/// and only if Seekr misses ask the server to generate them, which reads the source; on a
+/// WebDAV (usenet) path that waits until playback has run 15 s and is not buffering. Polls
+/// every 2 s while pending; stops for playback under 2 minutes or with no known length.
 @MainActor
 final class PlaybackThumbnails {
     struct Thumbnail: Equatable {
@@ -112,10 +113,17 @@ final class PlaybackThumbnails {
 
     // MARK: Status / start loop
 
+    /// The shortest playback the server generates thumbnails for, in seconds.
+    private static let minimumDuration: Double = 120
+    /// About a minute of 2 s polls for the length to become known before giving up.
+    private static let maxPollsWithoutDuration = 30
+
     private func run(context: @MainActor () -> Context) async {
-        var seekrRequested = false
+        // Seekr looks titles up by IMDb / TMDB ID; without one (a recording) go straight to generation.
+        var seekrRequested = request?.title.imdbID == nil && request?.title.tmdbID == nil
         var generationRequested = false
         var lastStatus = ""
+        var pollsWithoutDuration = 0
         let pressureSensitive = path.hasPrefix("/webdav/") || path.hasPrefix("webdav/")
 
         while !Task.isCancelled {
@@ -142,8 +150,17 @@ final class PlaybackThumbnails {
             if status.status == "ready" && count > 0 { return }
             // Generation was asked for and has settled without a usable set (failed).
             if generationRequested && status.status != "generating" && status.status != "pending" { return }
+            if status.status != "generating" && !generationRequested {
+                // Too short to generate for, or a length that never became known: nothing will come.
+                if ctx.duration > 0 && ctx.duration < Self.minimumDuration { return }
+                pollsWithoutDuration = ctx.duration > 0 ? 0 : pollsWithoutDuration + 1
+                if pollsWithoutDuration >= Self.maxPollsWithoutDuration {
+                    log.info("no duration after \(pollsWithoutDuration) polls; giving up")
+                    return
+                }
+            }
             let canGenerate = !pressureSensitive || (ctx.playbackTime >= 15 && !ctx.isBuffering)
-            if status.status != "generating", !generationRequested, ctx.duration >= 120,
+            if status.status != "generating", !generationRequested, ctx.duration >= Self.minimumDuration,
                !seekrRequested || canGenerate {
                 let seekrOnly = !seekrRequested
                 if seekrOnly { seekrRequested = true } else { generationRequested = true }
