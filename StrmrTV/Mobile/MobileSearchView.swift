@@ -148,7 +148,12 @@ struct MobileSearchView: View {
     @ViewBuilder
     private var placeholder: some View {
         if store.isLoading {
-            ProgressView(store.aiMode ? "Asking AI…" : "")
+            VStack(spacing: 10) {
+                ProgressView()
+                if store.aiMode {
+                    Text("Asking AI…").font(.subheadline).foregroundStyle(.secondary).fixedSize()
+                }
+            }
         } else if store.aiMode, shown.isEmpty {
             if store.aiAsked, store.aiError == nil {
                 ContentUnavailableView("No AI Picks", systemImage: "sparkles",
