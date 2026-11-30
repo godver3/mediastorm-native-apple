@@ -61,6 +61,10 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
     private static let resumeBudget = 3
     var scrubTarget: Double?
     private var scrubCommit: DispatchWorkItem?
+    /// Seek previews for a finished recording (`RecordingPlayer+Thumbnails`).
+    lazy var thumbnails = PlaybackThumbnails(path: "recording:\(recording.id)", request: nil)
+    var thumbnailsStarted = false
+    var previewIndex: Int?
 
     /// Commercial breaks (`RecordingPlayer+Commercials`).
     let commercialBreaks = CommercialBreaks()
@@ -145,6 +149,9 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
                 log.info("opened at \(Int(position))s, duration \(Int(engine.duration))s")
                 engine.play()
                 loadCommercials()
+                #if os(tvOS)
+                startThumbnails()
+                #endif
             } catch is CancellationError {
             } catch {
                 guard !Task.isCancelled else { return }
@@ -320,6 +327,9 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
         let target = min(max(0, (scrubTarget ?? lastPosition) + delta), max(0, transportDuration - 1))
         scrubTarget = target
         updateTransport(position: target)
+        #if os(tvOS)
+        showPreview(at: target)
+        #endif
         scrubCommit?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self, let target = scrubTarget else { return }
@@ -327,6 +337,10 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
             Task {
                 await self.seekPlayback(to: target)
                 self.scrubTarget = nil
+                #if os(tvOS)
+                try? await Task.sleep(for: .seconds(1))
+                if self.scrubTarget == nil { self.hidePreview() }
+                #endif
             }
         }
         scrubCommit = work
@@ -364,6 +378,7 @@ final class RecordingPlayerViewController: EnginePlayerViewController {
         log.notice("player closed at \(Int(lastPosition))s")
         loadTask?.cancel()
         scrubCommit?.cancel()
+        thumbnails.cancel()
         #if os(iOS)
         mobileChromeTracker.stop()
         #endif

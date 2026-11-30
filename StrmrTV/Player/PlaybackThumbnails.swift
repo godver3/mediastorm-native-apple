@@ -23,7 +23,8 @@ final class PlaybackThumbnails {
 
     private let api = APIClient.shared
     private let path: String
-    private let request: PlaybackRequest
+    /// The title, for Seekr's lookup; nil for a recording (the server generates its own).
+    private let request: PlaybackRequest?
     private let log = AppLog(category: "thumbnails")
     private var task: Task<Void, Never>?
     private let images = NSCache<NSURL, UIImage>()
@@ -39,7 +40,7 @@ final class PlaybackThumbnails {
         var chapterTimes: [Double]
     }
 
-    init(path: String, request: PlaybackRequest) {
+    init(path: String, request: PlaybackRequest?) {
         self.path = path
         self.request = request
         images.countLimit = 60
@@ -162,15 +163,15 @@ final class PlaybackThumbnails {
     }
 
     private func startOptions(_ ctx: Context, seekrOnly: Bool) -> APIClient.ThumbnailStartOptions {
-        let t = request.title
+        let t = request?.title
         let isDV = ctx.format == .dolbyVision
         return APIClient.ThumbnailStartOptions(
             seekrOnly: seekrOnly,
-            imdbID: t.imdbID,
-            tmdbID: t.tmdbID,
-            mediaType: request.isEpisode ? "episode" : "movie",
-            season: request.episode?.season,
-            episode: request.episode?.episode,
+            imdbID: t?.imdbID,
+            tmdbID: t?.tmdbID,
+            mediaType: request?.isEpisode == true ? "episode" : "movie",
+            season: request?.episode?.season,
+            episode: request?.episode?.episode,
             hdr: ctx.format == .hdr10 || ctx.format == .hdr10Plus || ctx.format == .hlg,
             dolbyVision: isDV,
             dvProfile: isDV ? ctx.dvProfile.map { String(format: "dvhe.%02d", $0) } : nil,

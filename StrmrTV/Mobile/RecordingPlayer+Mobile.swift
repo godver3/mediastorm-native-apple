@@ -6,7 +6,8 @@ import UIKit
 /// A growing recording always gets them as the whole transport (AVKit would draw its open-ended
 /// playlist as a live stream, as on the TV), with a small REC capsule in the top row that fades
 /// with the rest; a finished one gets them only on the software route, and otherwise just the menu
-/// row over AVKit's chrome. Seeks go through the player's `seekPlayback`, which keeps a growing
+/// row over AVKit's chrome; a finished one's scrubber shows seek previews while the controls own
+/// the transport. Seeks go through the player's `seekPlayback`, which keeps a growing
 /// recording's seeks within the playlist so far.
 extension RecordingPlayerViewController {
     func installMobileRecordingControls() {
@@ -37,12 +38,13 @@ extension RecordingPlayerViewController {
     func mobileSoftwareSurfaceChanged() {
         mobileControls.setOwnsTransport(ownsTransport)
         view.bringSubviewToFront(mobileControls)
+        if ownsTransport { startThumbnails() }
     }
 
     /// The scrubber moved: the time follows the finger; lifting it seeks there.
     private func mobileScrub(to time: Double, ended: Bool) {
         scrubTarget = time
-        mobileControls.transport.showPreview(time: time, image: nil, hasThumbnails: false)
+        showPreview(at: time)
         guard ended else { return }
         log.info("touch scrub to \(Int(time))s of \(Int(transportDuration))s")
         Task { [weak self] in
@@ -50,7 +52,7 @@ extension RecordingPlayerViewController {
             await seekPlayback(to: time)
             if scrubTarget == time { scrubTarget = nil }
             try? await Task.sleep(for: .milliseconds(600))
-            if scrubTarget == nil { mobileControls.transport.hidePreview() }
+            if scrubTarget == nil { hidePreview() }
         }
     }
 
