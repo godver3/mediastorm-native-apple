@@ -86,6 +86,10 @@ struct ImageRef: Decodable, Hashable {
 /// A dated release window (theatrical / digital / physical).
 struct Release: Decodable, Hashable {
     let date: String?
+    /// theatrical | theatricalLimited | digital | physical | premiere | tv
+    var type: String? = nil
+    /// ISO 3166-1 alpha-2.
+    var country: String? = nil
 }
 
 /// Server-computed resume decision (seconds; `percent` is 0–100). Offer resume only when

@@ -331,6 +331,7 @@ struct DetailsView: View {
                 if let headerBadge { BadgeLabel(text: headerBadge.text, symbol: headerBadge.symbol) }
                 Text(metadataLine).font(.system(size: 26, weight: .medium)).foregroundStyle(.secondary)
             }
+            ReleaseDatesRow(entries: ReleaseDateEntry.entries(for: title), font: .system(size: 24, weight: .medium), spacing: 32)
 
             if let ratings = title?.ratings, !ratings.isEmpty { RatingsRow(ratings: ratings) }
 

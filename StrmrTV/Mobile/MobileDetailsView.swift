@@ -146,6 +146,7 @@ struct MobileDetailsView: View {
                 }
                 Text(model.metadataLine).font(.footnote).foregroundStyle(.secondary)
             }
+            ReleaseDatesRow(entries: ReleaseDateEntry.entries(for: model.title), font: .caption)
             .multilineTextAlignment(compact ? .center : .leading)
             if let ratings = model.title?.ratings, !ratings.isEmpty {
                 MobileRatingsRow(ratings: ratings)
