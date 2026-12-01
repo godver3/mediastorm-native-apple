@@ -53,6 +53,10 @@ struct ProfilePickerView: View {
 
             if session.canCancelProfilePick {
                 Button("Cancel") { session.cancelProfilePick() }
+            } else {
+                // Without this, an account whose profiles all need a PIN nobody here knows
+                // strands the device on this screen (Expo's picker had the same escape).
+                Button("Change Server") { session.changeServer() }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

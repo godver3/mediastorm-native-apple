@@ -63,6 +63,9 @@ struct MobileProfilePicker: View {
 
                 if session.canCancelProfilePick {
                     Button("Cancel") { session.cancelProfilePick() }
+                } else {
+                    // Escape hatch when every profile needs a PIN nobody here knows.
+                    Button("Change Server") { session.changeServer() }
                 }
             }
             .frame(maxWidth: 600)

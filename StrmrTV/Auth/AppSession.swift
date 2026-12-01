@@ -271,7 +271,8 @@ final class AppSession: ObservableObject {
             if RemoteAccess.shared.pairing != nil { Task { await startRemote() } }
             return
         }
-        phase = profile != nil ? .ready : api.session != nil ? .profiles : .login
+        // A required pick (PIN lock) goes back to the picker, never straight to Ready.
+        phase = canCancelProfilePick ? .ready : api.session != nil ? .profiles : .login
     }
 
     private func useServer(_ url: URL) {
