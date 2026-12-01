@@ -74,6 +74,10 @@ struct SettingsView: View {
                     .accessibilityHint(Text("Signs out and connects to a different server"))
             }
 
+            Section("This Device") {
+                DeviceNameRow()
+            }
+
             Section("Profile") {
                 if let profile = session.profile {
                     HStack(spacing: 30) {
