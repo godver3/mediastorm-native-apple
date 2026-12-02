@@ -42,7 +42,10 @@ extension LivePlayerViewController {
         loadTask = Task { [weak self] in
             guard let self else { return }
             do {
-                try await engine.reloadAtCurrentPosition { $0.matchContentEnabled = true }
+                try await engine.reloadAtCurrentPosition {
+                    $0.matchContentEnabled = true
+                    $0.displayCriteriaOwner = .engine
+                }
             } catch is CancellationError {
             } catch {
                 guard !Task.isCancelled, !didFinish else { return }

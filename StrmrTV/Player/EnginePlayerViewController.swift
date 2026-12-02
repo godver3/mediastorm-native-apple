@@ -232,6 +232,9 @@ class EnginePlayerViewController: AVPlayerViewController {
         var options = LoadOptions()
         options.httpHeaders = APIClient.shared.mediaHeaders
         options.matchContentEnabled = matchContent
+        // AetherEngine 7.61 (AE#842) writes display criteria whenever it owns them, whatever
+        // `matchContentEnabled` says; with matching off the app owns them and writes none.
+        options.displayCriteriaOwner = matchContent ? .engine : .host
         // Fallback when the backend expresses no audio preference; an explicit stream index
         // (the profile's resolved pick) wins over this.
         options.preferredAudioLanguages = TrackPreferences.deviceLanguages

@@ -95,6 +95,7 @@ final class MultiscreenTilePlayer: ObservableObject {
         var options = LoadOptions()
         options.httpHeaders = APIClient.shared.mediaHeaders
         options.matchContentEnabled = false
+        options.displayCriteriaOwner = .host
         options.preferredAudioLanguages = TrackPreferences.deviceLanguages
         options.prepareNativeSubtitles = false
         options.isLive = true
