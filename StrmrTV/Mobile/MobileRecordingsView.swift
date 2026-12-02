@@ -20,6 +20,8 @@ struct MobileRecordingsView: View {
         content
             .navigationTitle("Recordings")
             .toolbar { toolbar }
+            .searchable(text: $store.searchText, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Search Recordings")
             .refreshable { await store.load(refresh: true) }
             .sheet(item: $details, onDismiss: runPending) { recording in
                 MobileRecordingDetailSheet(recording: store.recording(recording.id) ?? recording) { action in
@@ -66,6 +68,14 @@ struct MobileRecordingsView: View {
             } actions: {
                 Button("Try Again") { Task { await store.load() } }
             }
+        } else if store.visible.isEmpty, store.isNarrowed {
+            ContentUnavailableView {
+                Label("No Recordings Match", systemImage: "magnifyingglass")
+            } description: {
+                Text("Change the search or channel, or clear them.")
+            } actions: {
+                Button("Clear") { store.clearNarrowing() }
+            }
         } else if store.visible.isEmpty {
             ContentUnavailableView {
                 Label(store.filter.emptyText, systemImage: "record.circle")
@@ -90,7 +100,7 @@ struct MobileRecordingsView: View {
     private var sections: [(filter: RecordingFilter, recordings: [Recording])] {
         guard store.filter == .all else { return [(store.filter, store.visible)] }
         return [RecordingFilter.recording, .upcoming, .completed, .history].compactMap { filter in
-            var items = store.recordings.filter(filter.matches)
+            var items = store.narrowed.filter(filter.matches)
             // Upcoming soonest first; the rest newest first.
             items.sort { filter == .upcoming ? $0.startAt < $1.startAt : $0.startAt > $1.startAt }
             return items.isEmpty ? nil : (filter, items)
@@ -171,8 +181,15 @@ struct MobileRecordingsView: View {
                         Text("\(filter.label) (\(store.count(filter)))").tag(filter)
                     }
                 }
+                if !store.channels.isEmpty {
+                    Picker("Channel", selection: $store.channel) {
+                        Text("All Channels").tag(String?.none)
+                        ForEach(store.channels, id: \.self) { Text($0).tag(Optional($0)) }
+                    }
+                    .pickerStyle(.menu)
+                }
             } label: {
-                Label("Filter", systemImage: store.filter == .all
+                Label("Filter", systemImage: store.filter == .all && store.channel == nil
                       ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
             }
             .accessibilityIdentifier("recordings.filter")

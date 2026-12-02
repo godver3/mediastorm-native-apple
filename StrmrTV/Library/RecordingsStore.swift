@@ -12,6 +12,10 @@ final class RecordingsStore: ObservableObject {
     @Published private(set) var refreshing = false
     @Published private(set) var loadError: String?
     @Published var filter: RecordingFilter = .all
+    /// Text typed in the search box: matches title, channel and description (see +Search).
+    @Published var searchText = ""
+    /// One channel's recordings only (its name), or every channel.
+    @Published var channel: String?
     /// The recording an action is running on.
     @Published private(set) var busyID: String?
     /// The last action's outcome ("Deleted …", or the server's error), shown under the header.
@@ -20,9 +24,9 @@ final class RecordingsStore: ObservableObject {
     private let api = APIClient.shared
     private let log = AppLog(category: "recordings")
 
-    var visible: [Recording] { recordings.filter(filter.matches) }
+    var visible: [Recording] { narrowed.filter(filter.matches) }
 
-    func count(_ filter: RecordingFilter) -> Int { recordings.filter(filter.matches).count }
+    func count(_ filter: RecordingFilter) -> Int { narrowed.filter(filter.matches).count }
 
     func recording(_ id: String?) -> Recording? { recordings.first { $0.id == id } }
 

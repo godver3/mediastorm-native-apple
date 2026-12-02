@@ -3,7 +3,7 @@ import SwiftUI
 /// What can hold focus on the Recordings screen.
 enum RecordingsFocus: Hashable {
     case filter(RecordingFilter)
-    case refresh
+    case channel, search, clear, refresh
     case row(String)
     case action(RecordingAction)
 }
@@ -13,8 +13,9 @@ enum RecordingAction: Hashable {
     case play, cancel, cancelSeries, delete
 }
 
-/// Live TV recordings, a port of the Expo TV `TVRecordings` screen: filters (All, Upcoming,
-/// Recording, Completed, History, each with its count) and Refresh across the top, the
+/// Live TV recordings, a port of the Expo TV `TVRecordings` screen: a channel menu, search and
+/// Refresh (styled as the Live tab's row), filters (All, Upcoming,
+/// Recording, Completed, History, each with its count) across the top, the
 /// recordings down the left, and the focused one's details and actions on the right: Play
 /// (completed, or in progress while it records), Stop / Cancel, Cancel Series (a rule's airing)
 /// and Delete, each confirmed.
@@ -36,6 +37,7 @@ struct RecordingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             header
+            RecordingsControls(store: store, focus: $focus)
             filters
             if let notice = store.notice ?? store.loadError.map({ (String(localized: "Unable to refresh recordings: \($0)"), true) }) {
                 Text(notice.text)
@@ -56,6 +58,8 @@ struct RecordingsView: View {
             if case let .row(id)? = new { selectedID = id }
         }
         .onChange(of: store.filter) { selectedID = nil }
+        .onChange(of: store.searchText) { selectedID = nil }
+        .onChange(of: store.channel) { selectedID = nil }
         .confirmationDialog(confirmTitle, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                             titleVisibility: .visible, presenting: confirming) { pending in
             Button(confirmLabel(pending), role: .destructive) { Task { await run(pending) } }
@@ -116,14 +120,6 @@ struct RecordingsView: View {
                 .focused($focus, equals: .filter(filter))
                 .accessibilityIdentifier("recordings-filter-\(filter.rawValue)")
             }
-            Button {
-                Task { await store.load(refresh: true) }
-            } label: {
-                Label(store.refreshing ? "Refreshing…" : "Refresh", systemImage: "arrow.clockwise")
-            }
-            .disabled(store.refreshing)
-            .focused($focus, equals: .refresh)
-            .accessibilityIdentifier("recordings-refresh")
         }
         .font(.callout)
         .focusSection()
@@ -151,9 +147,11 @@ struct RecordingsView: View {
             }
         } else {
             VStack(spacing: 14) {
-                Text(store.recordings.isEmpty ? String(localized: "Your recordings will appear here") : store.filter.emptyText)
+                Text(store.recordings.isEmpty ? String(localized: "Your recordings will appear here")
+                     : store.isNarrowed ? String(localized: "No recordings match") : store.filter.emptyText)
                     .font(.title3.weight(.bold))
                 Text(store.recordings.isEmpty ? "Record a program from the Live TV guide to get started."
+                     : store.isNarrowed ? "Change the search or channel, or clear them."
                      : "Choose another filter to browse your library.")
                     .foregroundStyle(.secondary)
             }
