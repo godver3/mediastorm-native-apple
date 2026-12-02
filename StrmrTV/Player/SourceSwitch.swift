@@ -14,6 +14,8 @@ enum SourceSwitch {
         /// The server's service type ("usenet" / "debrid") and debrid service, when it named them.
         var serviceType: String?
         var debridProvider: String?
+        /// The prequeue that resolved this source (Auto Switch adopts its replacement into it).
+        var prequeueID: String?
 
         /// What the server's stream tracker reads to label the stream on the admin dashboard.
         var trackerQuery: [String: String] {
@@ -149,7 +151,8 @@ extension SourceSwitch.Current {
     /// The release the prequeue resolved to `path`.
     init(_ resolved: PrequeueStatus, path: String) {
         self.init(releaseName: resolved.releaseTitle, streamPath: path, origin: resolved.sourceLabel,
-                  serviceType: resolved.resolvedServiceType, debridProvider: resolved.resolvedDebridProvider)
+                  serviceType: resolved.resolvedServiceType, debridProvider: resolved.resolvedDebridProvider,
+                  prequeueID: resolved.prequeueId)
     }
 
     /// A source picked by hand, resolved to `path`.

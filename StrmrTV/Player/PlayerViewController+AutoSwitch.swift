@@ -20,6 +20,8 @@ struct AutoSwitchState {
     var failed: Set<String> = []
     /// A player error that arrived while a switch was already being tried: shown if it gives up.
     var failureOnGiveUp: String?
+    /// The switched-to source was handed back to its prequeue (or that was tried).
+    var adopted = false
 }
 
 extension PlayerViewController {
@@ -138,12 +140,39 @@ extension PlayerViewController {
                                    following: request.following, artwork: request.artwork)
         next.autoSwitchTried = tried
         next.autoSwitchCount = request.autoSwitchCount + 1
+        if let prequeueID = currentSource.prequeueID ?? request.migrationAdoption?.prequeueID {
+            next.migrationAdoption = MigrationAdoption(prequeueID: prequeueID, result: result)
+        }
         next.speed = playbackSpeed
         // Same episode, same room: the new player follows it without seeding a resume point.
         next.watchRoom = request.watchRoom?.replacement
         subtitleStatus.hide()
         dismiss(animated: true) {
             PlaybackCoordinator.shared.play(next, source: result, carry: carry, resolved: resolved)
+        }
+    }
+
+    /// Seconds the switched-to source must play before it replaces the prequeue's pick.
+    static let adoptAfterSeconds: Double = 30
+
+    /// Called on each healthy progress reply: once the source Auto Switch moved to has played
+    /// a while, the prequeue it replaced takes it, so the next Play doesn't start on the broken
+    /// release again. A source that fails before then is never adopted.
+    func adoptMigrationIfSettled() {
+        guard let adoption = request.migrationAdoption, !autoSwitchState.adopted, !autoSwitchState.isSwitching,
+              engine.state == .playing, !engine.isBuffering,
+              lastKnownPosition - (request.startPosition ?? 0) >= Self.adoptAfterSeconds else { return }
+        autoSwitchState.adopted = true
+        let path = streamPath
+        let name = SourceSwitch.releaseName(adoption.result)
+        Task { [log] in
+            do {
+                try await APIClient.shared.adoptMigration(prequeueID: adoption.prequeueID, streamPath: path,
+                                                          result: adoption.result)
+                log.notice("auto switch: prequeue \(adoption.prequeueID) now plays \(name)")
+            } catch {
+                log.notice("auto switch: adopting \(name) into prequeue \(adoption.prequeueID) failed: \(error.localizedDescription)")
+            }
         }
     }
 

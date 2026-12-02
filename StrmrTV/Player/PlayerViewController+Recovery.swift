@@ -143,6 +143,8 @@ extension PlayerViewController {
                 exitToDetails(reason: "stopped from the server dashboard")
             } else if !ended, reply?.migrationRequested == true {
                 autoSwitch(because: "server: \(reply?.migrationReason ?? "migration requested")")
+            } else if !ended, reply != nil {
+                adoptMigrationIfSettled()
             }
         }
     }
