@@ -20,6 +20,7 @@ struct RecordingDetailPanel: View {
             Text(recording.channelName).font(.headline).foregroundStyle(.secondary).lineLimit(1)
             Text("\(Self.dateText(recording.startAt)) — \(Self.dateText(recording.endAt))").foregroundStyle(.secondary)
             Text(facts).foregroundStyle(.secondary)
+            if recording.canAdjustPadding { Text(recording.paddingText).foregroundStyle(.secondary) }
             Text(recording.description.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "No program description available."))
                 .font(.callout)
                 .lineLimit(5)
@@ -35,6 +36,9 @@ struct RecordingDetailPanel: View {
         VStack(alignment: .leading, spacing: 18) {
             if recording.canPlay {
                 button(.play, recording.status == .running ? "Play in Progress" : "Play Recording", "play.fill")
+            }
+            if recording.canAdjustPadding {
+                button(.padding, "Adjust Padding", "timer")
             }
             if recording.canCancel {
                 button(.cancel, recording.status == .running ? "Stop Recording" : "Cancel Scheduled Recording",

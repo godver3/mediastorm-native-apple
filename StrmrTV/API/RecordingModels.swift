@@ -32,7 +32,10 @@ struct Recording: Decodable, Identifiable, Hashable {
     let description: String?
     let startAt: Date
     let endAt: Date
+    let paddingBeforeSeconds: Int?
     let paddingAfterSeconds: Int?
+    /// Padding set on this recording itself, not the profile's or rule's default.
+    let paddingCustom: Bool
     let outputPath: String?
     let outputSizeBytes: Int64?
     let actualStartAt: Date?
@@ -40,7 +43,7 @@ struct Recording: Decodable, Identifiable, Hashable {
 
     private enum CodingKeys: String, CodingKey {
         case id, ruleId, status, channelId, tvgId, channelName, title, description, startAt, endAt,
-             paddingAfterSeconds, outputPath, outputSizeBytes, actualStartAt, error
+             paddingBeforeSeconds, paddingAfterSeconds, paddingCustom, outputPath, outputSizeBytes, actualStartAt, error
     }
 
     init(from decoder: Decoder) throws {
@@ -55,7 +58,9 @@ struct Recording: Decodable, Identifiable, Hashable {
         description = try c.decodeIfPresent(String.self, forKey: .description)
         startAt = try Self.date(c, .startAt) ?? .distantPast
         endAt = try Self.date(c, .endAt) ?? .distantPast
+        paddingBeforeSeconds = try c.decodeIfPresent(Int.self, forKey: .paddingBeforeSeconds)
         paddingAfterSeconds = try c.decodeIfPresent(Int.self, forKey: .paddingAfterSeconds)
+        paddingCustom = try c.decodeIfPresent(Bool.self, forKey: .paddingCustom) ?? false
         outputPath = try c.decodeIfPresent(String.self, forKey: .outputPath)
         outputSizeBytes = try c.decodeIfPresent(Int64.self, forKey: .outputSizeBytes)
         actualStartAt = try Self.date(c, .actualStartAt)
@@ -78,6 +83,10 @@ struct Recording: Decodable, Identifiable, Hashable {
 
     /// Cancel a scheduled recording, or stop one in progress.
     var canCancel: Bool { [.pending, .starting, .running].contains(status) }
+
+    /// Padding can still change: before and after while scheduled, after only once it has started.
+    var canAdjustPadding: Bool { canCancel }
+    var canAdjustPaddingBefore: Bool { status == .pending }
 
     /// Everything but a scheduled recording a recurring rule made (the rule owns those).
     var canDelete: Bool { !(ruleId != nil && status == .pending) }

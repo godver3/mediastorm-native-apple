@@ -45,6 +45,9 @@ struct MobileLiveView: View {
                 }
                 .environmentObject(store)
             }
+            // From a guide menu; the programme sheet shows its own while it is up.
+            .sheet(item: Binding(get: { info == nil ? store.paddingProgram : nil },
+                                 set: { store.paddingProgram = $0 })) { LivePaddingSheet(request: $0, store: store) }
             .sheet(item: $store.sourceChoice, onDismiss: tuneChosenSource) { choice in
                 MobileLiveSourceChoiceSheet(choice: choice) { stream in
                     chosenSource = choice.channel(streamIndex: stream.index)

@@ -66,11 +66,16 @@ extension APIClient {
         return response.recordings ?? []
     }
 
-    /// Records one programme (`POST /api/live/recordings/epg`); the server adds the profile's padding.
-    func recordProgram(_ program: EPGProgram, on channel: LiveChannel) async throws {
-        try await sendRaw("POST", "/api/live/recordings/epg",
-                          jsonObject: Self.recordingBody(channel, title: program.title, description: program.description,
-                                                         start: program.start, stop: program.stop, profileID: profileID))
+    /// Records one programme (`POST /api/live/recordings/epg`); without `padding` the server adds
+    /// the profile's.
+    func recordProgram(_ program: EPGProgram, on channel: LiveChannel, padding: RecordingSettings? = nil) async throws {
+        var body = Self.recordingBody(channel, title: program.title, description: program.description,
+                                      start: program.start, stop: program.stop, profileID: profileID)
+        if let padding {
+            body["paddingBeforeSeconds"] = padding.paddingBeforeSeconds
+            body["paddingAfterSeconds"] = padding.paddingAfterSeconds
+        }
+        try await sendRaw("POST", "/api/live/recordings/epg", jsonObject: body)
     }
 
     /// Records the channel from now for `duration` (`POST /api/live/recordings/time-block`).

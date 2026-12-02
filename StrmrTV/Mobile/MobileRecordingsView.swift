@@ -12,6 +12,8 @@ struct MobileRecordingsView: View {
     @ObservedObject private var playback = PlaybackCoordinator.shared
     @State private var details: Recording?
     @State private var confirming: MobileRecordingConfirm?
+    /// The recording Adjust Padding is open for.
+    @State private var paddingTarget: Recording?
     /// The details sheet's choice, run once the sheet is gone (a player or dialog can't come up
     /// while it is still dismissing).
     @State private var pending: (action: RecordingAction, recording: Recording)?
@@ -27,6 +29,13 @@ struct MobileRecordingsView: View {
                 MobileRecordingDetailSheet(recording: store.recording(recording.id) ?? recording) { action in
                     pending = (action, recording)
                     details = nil
+                }
+            }
+            .sheet(item: $paddingTarget) { recording in
+                RecordingPaddingSheet(title: recording.displayTitle, subtitle: recording.channelName,
+                                      initial: RecordingsStore.padding(of: recording),
+                                      beforeEditable: recording.canAdjustPaddingBefore) { padding in
+                    try await store.updatePadding(recording, to: padding)
                 }
             }
             .confirmationDialog(confirming?.title ?? "", isPresented: Binding(
@@ -135,6 +144,9 @@ struct MobileRecordingsView: View {
                 }
             }
             Button { details = recording } label: { Label("Details", systemImage: "info.circle") }
+            if recording.canAdjustPadding {
+                Button { paddingTarget = recording } label: { Label("Adjust Padding…", systemImage: "timer") }
+            }
             if recording.canCancel {
                 Button(role: .destructive) { confirming = .init(action: .cancel, recording: recording) } label: {
                     Label(recording.status == .pending ? "Cancel Recording" : "Stop Recording", systemImage: "stop.circle")
@@ -160,6 +172,7 @@ struct MobileRecordingsView: View {
         pending = nil
         switch action {
         case .play: RecordingPlayback.play(recording)
+        case .padding: paddingTarget = recording
         case .cancel, .delete: confirming = .init(action: action, recording: recording)
         case .cancelSeries: confirming = .init(action: action, recording: recording, rule: store.rule(for: recording))
         }

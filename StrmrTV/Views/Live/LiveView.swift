@@ -53,6 +53,7 @@ struct LiveView: View {
         // In the picker, Menu on the controls closes it (in the guide or grid it moves up first).
         .onExitCommand(perform: picker?.onClose)
         .navigationDestination(isPresented: $showsRecordings) { RecordingsView().pinsSideMenu() }
+        .sheet(item: $store.paddingProgram) { LivePaddingSheet(request: $0, store: store) }
         .fullScreenCover(item: $store.sourceChoice, onDismiss: tuneChosenSource) { choice in
             LiveSourceChoicePicker(choice: choice) { stream in
                 chosenSource = choice.channel(streamIndex: stream.index)

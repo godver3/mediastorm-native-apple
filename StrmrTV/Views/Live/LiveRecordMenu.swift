@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The long-press recording actions on a guide programme that hasn't ended (Expo's TV
 /// programme menu): Stop / Cancel the recording that covers it, else Record (on now) or
-/// Record Once (later); then Record Series, every airing of the title on this channel, or only
+/// Record Once (later), or Record with Padding… to choose the minutes added either side; then Record Series, every airing of the title on this channel, or only
 /// the airings the guide doesn't flag as reruns, or, when a rule already records it, switch or
 /// cancel that series.
 struct LiveProgramRecordMenu: View {
@@ -23,6 +23,11 @@ struct LiveProgramRecordMenu: View {
                 store.record(program, on: channel)
             } label: {
                 Label(program.isAiring(at: Date()) ? "Record" : "Record Once", systemImage: "record.circle")
+            }
+            Button {
+                store.paddingProgram = LivePaddingProgram(program: program, channel: channel)
+            } label: {
+                Label("Record with Padding…", systemImage: "timer")
             }
         }
         if let rule = store.seriesRule(for: program, on: channel) {

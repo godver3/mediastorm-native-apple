@@ -26,6 +26,13 @@ struct RecordingsControls: View {
                 .accessibilityIdentifier("recordings.clear")
             }
             Spacer(minLength: 0)
+            NavigationLink {
+                RecordingRulesView().pinsSideMenu()
+            } label: {
+                Label("Rules & Padding", systemImage: "repeat.circle")
+            }
+            .focused(focus, equals: .rules)
+            .accessibilityIdentifier("recordings.rules")
             Button {
                 Task { await store.load(refresh: true) }
             } label: {

@@ -99,6 +99,9 @@ struct MobileRecordingDetailSheet: View {
                     LabeledContent("Ends", value: recording.endAt.formatted(date: .abbreviated, time: .shortened))
                     if !recording.durationText.isEmpty { LabeledContent("Duration", value: recording.durationText) }
                     if let size = recording.sizeText { LabeledContent("Size", value: size) }
+                    if recording.canAdjustPadding {
+                        LabeledContent("Padding", value: recording.paddingValue)
+                    }
                     if recording.ruleId != nil { LabeledContent("Scheduled by", value: String(localized: "A recurring rule")) }
                     if let error = recording.visibleError {
                         Text(error).foregroundStyle(.red)
@@ -110,6 +113,10 @@ struct MobileRecordingDetailSheet: View {
                             Label(recording.status == .running ? "Play In Progress" : "Play", systemImage: "play.fill")
                         }
                         .accessibilityIdentifier("recording.play")
+                    }
+                    if recording.canAdjustPadding {
+                        Button { perform(.padding) } label: { Label("Adjust Padding…", systemImage: "timer") }
+                            .accessibilityIdentifier("recording.padding")
                     }
                     if recording.canCancel {
                         Button(role: .destructive) { perform(.cancel) } label: {

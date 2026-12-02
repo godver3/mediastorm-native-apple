@@ -6,7 +6,7 @@ import SwiftUI
 /// each paused / resumed with a toggle, its padding edited on its own page, and deleted with
 /// a swipe (confirmed; the server cancels what it had scheduled).
 struct MobileRecordingRulesView: View {
-    @StateObject private var store = MobileRecordingRulesStore()
+    @StateObject private var store = RecordingRulesStore()
     @State private var pattern = ""
     @State private var deleting: RecordingRule?
 
@@ -87,7 +87,7 @@ struct MobileRecordingRulesView: View {
 
 private struct MobileRecordingRuleRow: View {
     let rule: RecordingRule
-    @ObservedObject var store: MobileRecordingRulesStore
+    @ObservedObject var store: RecordingRulesStore
 
     var body: some View {
         Toggle(isOn: Binding(get: { rule.enabled }, set: { on in Task { await store.update(rule, enabled: on) } })) {
@@ -99,7 +99,7 @@ private struct MobileRecordingRuleRow: View {
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(.quaternary, in: Capsule())
                 }
-                Text(MobileRecordingRulesStore.summary(rule)).font(.caption).foregroundStyle(.secondary)
+                Text(RecordingRulesStore.summary(rule)).font(.caption).foregroundStyle(.secondary)
             }
         }
         .disabled(store.busy)
@@ -109,7 +109,7 @@ private struct MobileRecordingRuleRow: View {
 /// One rule's padding and pause, saved as they change.
 private struct MobileRecordingRuleEditor: View {
     let rule: RecordingRule
-    @ObservedObject var store: MobileRecordingRulesStore
+    @ObservedObject var store: RecordingRulesStore
 
     private var current: RecordingRule { store.rules.first { $0.id == rule.id } ?? rule }
 
@@ -156,85 +156,4 @@ private struct MinutesStepper: View {
     }
 }
 
-@MainActor
-final class MobileRecordingRulesStore: ObservableObject {
-    @Published private(set) var rules: [RecordingRule] = []
-    @Published private(set) var settings: RecordingSettings?
-    @Published private(set) var loading = false
-    @Published private(set) var busy = false
-    @Published var error: String?
-    private var settingsSave: Task<Void, Never>?
-    private let api = APIClient.shared
-
-    func load() async {
-        loading = true
-        defer { loading = false }
-        async let rules = api.recordingRules()
-        async let settings = try? api.recordingSettings()
-        do {
-            self.rules = try await rules
-            error = nil
-        } catch is CancellationError {
-        } catch {
-            self.error = error.localizedDescription
-        }
-        if let loaded = await settings { self.settings = loaded }
-    }
-
-    /// Shown at once; saved after the stepper settles.
-    func saveSettings(_ new: RecordingSettings) {
-        let previous = settings
-        settings = new
-        settingsSave?.cancel()
-        settingsSave = Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            do {
-                try await api.saveRecordingSettings(new)
-                error = nil
-            } catch {
-                settings = previous
-                self.error = error.localizedDescription
-            }
-        }
-    }
-
-    func createRegex(_ pattern: String) async -> Bool {
-        guard !pattern.isEmpty else { return false }
-        return await run { try await self.api.createRegexRecordingRule(pattern) }
-    }
-
-    func update(_ rule: RecordingRule, enabled: Bool? = nil, paddingBefore: Int? = nil, paddingAfter: Int? = nil) async {
-        _ = await run {
-            try await self.api.updateRecordingRule(rule.id, enabled: enabled, paddingBefore: paddingBefore,
-                                                   paddingAfter: paddingAfter)
-        }
-    }
-
-    func delete(_ rule: RecordingRule) async {
-        _ = await run { try await self.api.deleteRecordingRule(rule.id) }
-    }
-
-    private func run(_ action: () async throws -> Void) async -> Bool {
-        guard !busy else { return false }
-        busy = true
-        defer { busy = false }
-        do {
-            try await action()
-            error = nil
-            rules = (try? await api.recordingRules()) ?? rules
-            return true
-        } catch {
-            self.error = error.localizedDescription
-            return false
-        }
-    }
-
-    static func summary(_ rule: RecordingRule) -> String {
-        var parts = [rule.allChannels ? String(localized: "All channels") : rule.channelName ?? String(localized: "Selected channel")]
-        if rule.newOnly { parts.append(String(localized: "New only")) }
-        parts.append(rule.enabled ? String(localized: "Enabled") : String(localized: "Paused"))
-        return parts.joined(separator: " · ")
-    }
-}
 #endif

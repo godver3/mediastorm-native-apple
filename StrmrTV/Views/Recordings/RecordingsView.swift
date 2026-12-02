@@ -3,14 +3,14 @@ import SwiftUI
 /// What can hold focus on the Recordings screen.
 enum RecordingsFocus: Hashable {
     case filter(RecordingFilter)
-    case channel, search, clear, refresh
+    case channel, search, clear, rules, refresh
     case row(String)
     case action(RecordingAction)
 }
 
 /// A recording's actions, in the Expo TV screen's order.
 enum RecordingAction: Hashable {
-    case play, cancel, cancelSeries, delete
+    case play, padding, cancel, cancelSeries, delete
 }
 
 /// Live TV recordings, a port of the Expo TV `TVRecordings` screen: a channel menu, search and
@@ -27,6 +27,8 @@ struct RecordingsView: View {
     @FocusState private var focus: RecordingsFocus?
     @State private var selectedID: String?
     @State private var confirming: (action: RecordingAction, recording: Recording)?
+    /// The recording Adjust Padding is open for.
+    @State private var paddingTarget: Recording?
 
     static let listWidth: CGFloat = 760
 
@@ -39,12 +41,6 @@ struct RecordingsView: View {
             header
             RecordingsControls(store: store, focus: $focus)
             filters
-            if let notice = store.notice ?? store.loadError.map({ (String(localized: "Unable to refresh recordings: \($0)"), true) }) {
-                Text(notice.text)
-                    .font(.callout)
-                    .foregroundStyle(notice.isError ? .red : .secondary)
-                    .lineLimit(2)
-            }
             content
         }
         .padding(.horizontal, CardGridLayout.inset)
@@ -64,6 +60,13 @@ struct RecordingsView: View {
                             titleVisibility: .visible, presenting: confirming) { pending in
             Button(confirmLabel(pending), role: .destructive) { Task { await run(pending) } }
             Button("Keep Recording", role: .cancel) {}
+        }
+        .sheet(item: $paddingTarget) { recording in
+            RecordingPaddingSheet(title: recording.displayTitle, subtitle: recording.channelName,
+                                  initial: RecordingsStore.padding(of: recording),
+                                  beforeEditable: recording.canAdjustPaddingBefore) { padding in
+                try await store.updatePadding(recording, to: padding)
+            }
         }
         .task(id: store.notice?.text) {
             guard store.notice != nil else { return }
@@ -101,7 +104,16 @@ struct RecordingsView: View {
                 Text("Recordings").font(.system(size: 50, weight: .medium))
             }
             Spacer()
-            Text("\(store.recordings.count) saved & scheduled").foregroundStyle(.secondary)
+            // The notice takes the count's place rather than a row of its own, which pushed the
+            // screen taller than the TV and slid the header under the tab bar.
+            if let notice = store.notice ?? store.loadError.map({ (String(localized: "Unable to refresh recordings: \($0)"), true) }) {
+                Text(notice.text)
+                    .font(.callout)
+                    .foregroundStyle(notice.isError ? .red : .secondary)
+                    .lineLimit(1)
+            } else {
+                Text("\(store.recordings.count) saved & scheduled").foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -133,16 +145,27 @@ struct RecordingsView: View {
         if store.loading {
             ProgressView().frame(maxWidth: .infinity).padding(.top, 100)
         } else if let selected {
-            HStack(alignment: .top, spacing: 60) {
+            HStack(alignment: .top, spacing: 36) {
                 list(selected: selected)
                     .frame(width: Self.listWidth)
                     .focusSection()
                     // Left from the actions returns to the recording they belong to.
                     .defaultFocus($focus, .row(selected.id), priority: .userInitiated)
-                RecordingDetailPanel(recording: selected, rule: store.rule(for: selected), busy: store.busyID == selected.id, focus: $focus) { action in
-                    if action == .play { RecordingPlayback.play(selected) } else { confirming = (action, selected) }
+                // Scrolls when the actions (up to five) run past the bottom of the screen.
+                ScrollView {
+                    RecordingDetailPanel(recording: selected, rule: store.rule(for: selected), busy: store.busyID == selected.id, focus: $focus) { action in
+                        switch action {
+                        case .play: RecordingPlayback.play(selected)
+                        case .padding: paddingTarget = selected
+                        default: confirming = (action, selected)
+                        }
+                    }
+                    .padding(.vertical, 20)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                // Each recording's details start at the top.
+                .id(selected.id)
                 .focusSection()
             }
         } else {
@@ -178,7 +201,6 @@ struct RecordingsView: View {
             .padding(.vertical, 20)
             .padding(.horizontal, 12)
         }
-        .scrollClipDisabled()
     }
 
     // MARK: Confirmation (Expo's wording)

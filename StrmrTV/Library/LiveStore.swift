@@ -70,6 +70,8 @@ final class LiveStore: ObservableObject {
     /// The profile's series / regex rules, so a guide programme a rule covers offers to cancel
     /// or switch it rather than record it again.
     @Published var recordingRules: [RecordingRule] = []
+    /// The programme Record with Padding… was chosen for: the guide shows the padding sheet.
+    @Published var paddingProgram: LivePaddingProgram?
     /// The recording action in flight; one at a time.
     var recordingTask: Task<Void, Never>?
     /// nil until known; the guide is only offered when the EPG is on.

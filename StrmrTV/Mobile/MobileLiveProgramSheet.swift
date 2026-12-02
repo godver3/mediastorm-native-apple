@@ -60,6 +60,7 @@ struct MobileLiveProgramSheet: View {
                 }
             }
         }
+        .sheet(item: $store.paddingProgram) { LivePaddingSheet(request: $0, store: store) }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
