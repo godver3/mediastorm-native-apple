@@ -26,6 +26,10 @@ class EnginePlayerViewController: AVPlayerViewController {
     var matchContent = false
     /// The info panel's artwork load (`+InfoPanel`); internal for that file.
     var infoArtworkTask: Task<Void, Never>?
+    #if os(tvOS)
+    /// The engine Now Playing session whose remote commands are registered (see +NowPlaying).
+    var nowPlayingCommandSession: AnyObject?
+    #endif
     /// The Stream info tab and its session-fixed rows (`+StreamInfo`); internal for that file.
     lazy var streamInfoTab = StreamInfoViewController()
     var streamInfoBase = StreamInfo()
@@ -58,6 +62,12 @@ class EnginePlayerViewController: AVPlayerViewController {
         self.engine = engine
         log = AppLog(category: logCategory)
         super.init(nibName: nil, bundle: nil)
+        // System Now Playing on both routes (see +NowPlaying); read by the engine before load().
+        #if os(tvOS)
+        enableVideoNowPlaying()
+        #else
+        engine.ownsSoftwareNowPlaying = true
+        #endif
         // Over, not full screen: .fullScreen removes the SwiftUI hierarchy underneath while the
         // player is up, and it came back rebuilt (navigation popped to Home) on dismissal.
         modalPresentationStyle = .overFullScreen
@@ -94,7 +104,12 @@ class EnginePlayerViewController: AVPlayerViewController {
         // renders into `softwareSurface` instead.
         engine.$currentAVPlayer
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] avPlayer in self?.player = avPlayer }
+            .sink { [weak self] avPlayer in
+                self?.player = avPlayer
+                #if os(tvOS)
+                if avPlayer != nil { self?.registerNowPlayingCommands() }
+                #endif
+            }
             .store(in: &cancellables)
     }
 

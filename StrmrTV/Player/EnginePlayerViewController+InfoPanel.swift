@@ -12,6 +12,9 @@ extension EnginePlayerViewController {
     func setInfoPanel(title: String, subtitle: String?, description: String?, artworkURL: URL? = nil) {
         let items = Self.infoPanelItems(title: title, subtitle: subtitle, description: description)
         engine.setExternalMetadata(items)
+        #if os(tvOS)
+        setNowPlayingIdentity(title: title, subtitle: subtitle, artwork: nil)
+        #endif
         transportHUD?.setDescription(description)
         infoArtworkTask?.cancel()
         guard let artworkURL else { return }
@@ -19,6 +22,9 @@ extension EnginePlayerViewController {
             guard let image = await Self.infoArtwork(from: artworkURL), !Task.isCancelled,
                   let self, let artwork = Self.artworkItem(image) else { return }
             engine.setExternalMetadata(items + [artwork])
+            #if os(tvOS)
+            setNowPlayingIdentity(title: title, subtitle: subtitle, artwork: image)
+            #endif
             infoArtworkDidLoad(image)
         }
     }
