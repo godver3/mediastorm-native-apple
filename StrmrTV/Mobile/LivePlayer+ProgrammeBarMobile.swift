@@ -43,10 +43,12 @@ extension LivePlayerViewController {
         guard let program = LiveCatchupRules.program(at: playhead, in: catchupPrograms) else {
             transport.setTitle(channel.name, subtitle: nil)
             transport.scrubLimit = 0
+            transport.setElapsedHidden(true)
             mobileControls.update(position: 0, duration: 0, paused: paused)
             return
         }
         transport.setTitle(program.title, subtitle: channel.name)
+        transport.setElapsedHidden(false)
         // Nothing past now has aired: the drag stops at live (tvOS and Android clamp the same way).
         transport.scrubLimit = max(0, Date().timeIntervalSince(program.start))
         mobileControls.update(position: playhead.timeIntervalSince(program.start),

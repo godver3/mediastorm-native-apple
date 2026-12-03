@@ -178,6 +178,13 @@ final class MobileTransportView: UIView {
         badge.isHidden = text == nil
     }
 
+    /// Live with no programme under the playhead: its elapsed time would read 0:00, so it fades.
+    func setElapsedHidden(_ hidden: Bool) {
+        let alpha: CGFloat = hidden ? 0 : 1
+        guard elapsedLabel.alpha != alpha else { return }
+        UIView.animate(withDuration: 0.25) { self.elapsedLabel.alpha = alpha }
+    }
+
     func update(position: Double, duration: Double, paused: Bool) {
         self.duration = duration
         if !isScrubbing {

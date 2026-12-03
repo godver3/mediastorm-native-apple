@@ -363,6 +363,12 @@ final class SoftwareTransportHUD: UIView {
         self.airedFraction = airedFraction.map { CGFloat(min(max($0, 0), 1)) }
         aired.isHidden = airedFraction == nil
         livePill.isHidden = behind == nil
+        // Live with no programme to measure against: the elapsed time would sit at 0:00, which
+        // says nothing, so it fades out and the pill alone says where the playhead is.
+        let elapsedAlpha: CGFloat = behind != nil && airedFraction == nil ? 0 : 1
+        if elapsedLabel.alpha != elapsedAlpha {
+            UIView.animate(withDuration: 0.25) { self.elapsedLabel.alpha = elapsedAlpha }
+        }
         if let behind {
             let atLive = behind <= LiveTimeshiftStatusView.atLiveSeconds
             livePill.text = atLive ? "  " + String(localized: "LIVE") + "  "
