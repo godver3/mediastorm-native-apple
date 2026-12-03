@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// The details page's Play / Resume area: a white Play (or Resume) button and, with progress,
-/// a labelled glass Start Over beside it and a thin bar with the time left under the pair.
+/// the quality preset dropdown (`qualityDropdown`), a labelled glass Start Over beside it and a thin bar with the time left under the pair.
 extension MobileDetailsView {
     var primaryRow: some View {
         let primary = model.primaryTarget
@@ -23,6 +23,7 @@ extension MobileDetailsView {
                 }
                 .modifier(WhiteProminent())
                 .layoutPriority(1)
+                qualityDropdown
                 if resuming {
                     Button { model.play(model.primaryTarget?.episode, from: nil) } label: {
                         Label("Start Over", systemImage: "arrow.counterclockwise")

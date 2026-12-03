@@ -61,4 +61,25 @@ final class QualityPresetsTests: XCTestCase {
         XCTAssertEqual(SourceSearch.rankedBy([other]), "UHD")
         XCTAssertNil(SourceSearch.rankedBy([identity]))
     }
+
+    /// A device pick, kept in UserDefaults, applies to every title of its media type.
+    @MainActor
+    func testDevicePickAppliesAcrossTitlesUntilRefused() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "QualityPresetsTests"))
+        defaults.removePersistentDomain(forName: "QualityPresetsTests")
+        defaults.set(["p1|movie": "uhd"], forKey: QualityPresetStore.deviceKey)
+        let store = QualityPresetStore(defaults: defaults)
+        func target(_ id: String, movie: Bool) -> DetailsTarget {
+            DetailsTarget(titleID: id, name: id, isMovie: movie, year: 2026, tmdbID: nil, imdbID: nil,
+                          tvdbID: nil, posterURL: nil, textPosterURL: nil, backdropURL: nil,
+                          logoURL: nil, overview: nil)
+        }
+        XCTAssertEqual(store.picked(target("a", movie: true), profile: "p1"), "uhd")
+        XCTAssertEqual(store.picked(target("b", movie: true), profile: "p1"), "uhd")
+        XCTAssertNil(store.picked(target("c", movie: false), profile: "p1"))
+        XCTAssertNil(store.picked(target("a", movie: true), profile: "p2"))
+        store.reject(target("a", movie: true), profile: "p1")
+        XCTAssertNil(store.picked(target("a", movie: true), profile: "p1"))
+        XCTAssertEqual(store.picked(target("b", movie: true), profile: "p1"), "uhd")
+    }
 }

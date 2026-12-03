@@ -32,6 +32,7 @@ extension DetailsView {
             .focused($focus, equals: .action(.primary))
             .focusCaption(primary?.start.map { String(localized: "From \($0.label)") },
                           shown: focus == .action(.primary))
+            if buttons.inRow(.quality) { qualityButton }
 
             // Secondary actions are icon-only, as on the Expo details page; the labels stay
             // for VoiceOver and the focus engine.
@@ -51,7 +52,6 @@ extension DetailsView {
                 .disabled(!canChooseSource)
             }
             if buttons.inRow(.tracks) { tracksButton }
-            if buttons.inRow(.quality) { qualityButton }
             if trailer.available, buttons.inRow(.trailer) {
                 Button { trailer.buttonPressed() } label: {
                     LoadingIconLabel(trailerPlaying ? "Pause Trailer" : "Play Trailer",

@@ -13,6 +13,7 @@ struct MobileDetailsView: View {
     @ObservedObject var playback = PlaybackCoordinator.shared
     @ObservedObject var spoilers = SpoilerSettingsStore.shared
     @ObservedObject var qualityPresets = QualityPresetStore.shared
+    @ObservedObject var detailsButtons = DetailsButtonsStore.shared
     @EnvironmentObject var watchlist: WatchlistStore
     @EnvironmentObject var customLists: CustomListsStore
     @EnvironmentObject var titles: TitleStateStore

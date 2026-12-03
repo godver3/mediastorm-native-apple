@@ -3,13 +3,13 @@ import SwiftUI
 /// Which of the details page's secondary actions sit in the action row and which are listed in
 /// More Options instead (Customize Buttons…, at the end of More). Play / Resume and More always
 /// stay in the row, in a fixed order, so a hidden button only closes its gap. Kept on the
-/// device, per profile; Manage Lists and Quality start in More.
+/// device, per profile; Manage Lists starts in More. Quality starts in the row, right of Play.
 @MainActor
 final class DetailsButtonsStore: ObservableObject {
     typealias Action = DetailsView.DetailsAction
 
     static let shared = DetailsButtonsStore()
-    static let defaultInMore: Set<Action> = [.lists, .quality]
+    static let defaultInMore: Set<Action> = [.lists]
     /// The customizable actions before `Keys.known` was stored: a profile saved then hasn't
     /// placed the ones added since, which start where their default puts them.
     static let legacyCustomizable: [String] = ["startOver", "versions", "chooseSource", "tracks", "trailer",
@@ -20,6 +20,8 @@ final class DetailsButtonsStore: ObservableObject {
         static let inMore = "detailsButtons.inMore"
         /// The customizable actions when the profile's choice was saved, by profile id.
         static let known = "detailsButtons.known"
+        /// Set once Quality, which used to start in More, was moved to the row for every profile.
+        static let qualityToRow = "detailsButtons.qualityToRow"
     }
 
     private let defaults: UserDefaults
@@ -30,6 +32,12 @@ final class DetailsButtonsStore: ObservableObject {
         self.defaults = defaults
         saved = defaults.dictionary(forKey: Keys.inMore) as? [String: [String]] ?? [:]
         known = defaults.dictionary(forKey: Keys.known) as? [String: [String]] ?? [:]
+        if !defaults.bool(forKey: Keys.qualityToRow) {
+            // Quality became the device-wide preset dropdown beside Play: show it there once.
+            saved = saved.mapValues { $0.filter { $0 != Action.quality.rawValue } }
+            defaults.set(saved, forKey: Keys.inMore)
+            defaults.set(true, forKey: Keys.qualityToRow)
+        }
     }
 
     func inMore(profileID: String = APIClient.shared.profileID) -> Set<Action> {
@@ -57,7 +65,7 @@ final class DetailsButtonsStore: ObservableObject {
 
 extension DetailsView.DetailsAction {
     /// The actions Customize Buttons lists, in row order.
-    static let customizable: [Self] = [.startOver, .versions, .chooseSource, .tracks, .quality, .trailer, .watchlist, .lists, .watched]
+    static let customizable: [Self] = [.quality, .startOver, .versions, .chooseSource, .tracks, .trailer, .watchlist, .lists, .watched]
 
     var title: String {
         switch self {

@@ -180,7 +180,7 @@ final class PlaybackCoordinator: ObservableObject {
         let generation = warmGeneration
         // "Library copy" picked: the prequeue tells the server (it plays the file, no search), even
         // with prequeue on open off, or the server would keep the old pick.
-        let libraryPicked = QualityPresetStore.shared.picked(titleID: target.titleID, profile: profile) == QualityPresetChoices.library
+        let libraryPicked = QualityPresetStore.shared.picked(target, profile: profile) == QualityPresetChoices.library
         let task = Task { [api] () -> String? in
             // Not `||`: its right side is an autoclosure, which cannot await.
             let start = libraryPicked ? true : await self.playbackSettings().prequeueOnOpen
@@ -261,8 +261,8 @@ final class PlaybackCoordinator: ObservableObject {
         let presets = QualityPresetStore.shared
         do {
             return try await api.startPrequeue(prequeueBody(request))
-        } catch where QualityPresetStore.isPresetRefusal(error) && presets.picked(titleID: request.title.titleID) != nil {
-            presets.reject(titleID: request.title.titleID)
+        } catch where QualityPresetStore.isPresetRefusal(error) && presets.picked(request.title) != nil {
+            presets.reject(request.title)
             return try await api.startPrequeue(prequeueBody(request))
         }
     }
@@ -297,7 +297,7 @@ final class PlaybackCoordinator: ObservableObject {
             if let numbering = ep.numbering { body["numbering"] = numbering.json }
         }
         if let start = request.startPosition { body["startOffset"] = start }
-        if let preset = QualityPresetStore.shared.picked(titleID: t.titleID) { body["qualityPreset"] = preset }
+        if let preset = QualityPresetStore.shared.picked(t) { body["qualityPreset"] = preset }
         if request.noLibraryCopy { body["noLibraryCopy"] = true }
         return body
     }

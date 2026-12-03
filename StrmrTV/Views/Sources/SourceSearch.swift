@@ -50,7 +50,7 @@ enum SourceSearch {
     /// Switch Source when nothing recent is kept).
     static func search(title: DetailsTarget, query: String, numbering: EpisodeNumbering? = nil) async throws -> [SourceResult] {
         let presets = QualityPresetStore.shared
-        let picked = presets.picked(titleID: title.titleID)
+        let picked = presets.picked(title)
         let ranked = presets.activePresetName(title) != nil
         let api = APIClient.shared
         let found: [SourceResult]
@@ -59,7 +59,7 @@ enum SourceSearch {
                                                 qualityPreset: picked, includeFiltered: ranked)
         } catch where picked != nil && QualityPresetStore.isPresetRefusal(error) {
             // The picked preset is no longer offered: search with the title's default.
-            presets.reject(titleID: title.titleID)
+            presets.reject(title)
             found = try await api.searchSources(query: query, title: title, numbering: numbering, includeFiltered: ranked)
         }
         let results = ordered(found)
@@ -69,6 +69,9 @@ enum SourceSearch {
     }
 
     /// Drops the title's kept results (a quality preset was picked, so they rank differently).
+    /// The device's quality preset changed: every kept result was ranked with the old one.
+    static func forgetAll() { snapshots = [:] }
+
     static func forget(titleID: String) {
         snapshots = snapshots.filter { $0.key.titleID != titleID }
     }

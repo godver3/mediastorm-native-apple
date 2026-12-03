@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// Quality: the quality preset Play and Choose Source rank this title's releases with, on
-/// servers that offer presets for it (`QualityPresetStore`). A menu of the offered presets in
-/// the server's order, the default marked, the current one checked; the server remembers a
-/// pick for the title on this device. Starts in More Options (Customize Buttons can move it
-/// into the row); without offered presets it is hidden everywhere.
+/// Quality: the quality preset Play and Choose Source rank releases with, on servers that offer
+/// presets for the title (`QualityPresetStore`). A dropdown of the offered presets in the
+/// server's order, the default marked, the current one checked; a pick is this device's preset
+/// for every title until another is picked. Sits right of Play / Resume, naming the preset
+/// (Customize Buttons can move it into More Options); without offered presets it is hidden.
 extension DetailsView {
     var qualityChoices: QualityPresetChoices? { qualityPresets.choices(for: target) }
 
     /// "Quality: German HD".
     var qualityLabel: String {
-        qualityChoices?.label(isMovie: target.isMovie, picked: qualityPresets.picked(titleID: target.titleID))
+        qualityChoices?.label(isMovie: target.isMovie, picked: qualityPresets.picked(target))
             ?? String(localized: "Quality")
     }
 
@@ -20,7 +20,7 @@ extension DetailsView {
     @ViewBuilder
     var qualityMenuItems: some View {
         if let choices = qualityChoices {
-            let active = choices.activeID(isMovie: target.isMovie, picked: qualityPresets.picked(titleID: target.titleID))
+            let active = choices.activeID(isMovie: target.isMovie, picked: qualityPresets.picked(target))
             let defaultID = choices.defaultSelection(isMovie: target.isMovie).id
             Section {
                 ForEach(choices.offered(isMovie: target.isMovie)) { preset in
@@ -30,20 +30,30 @@ extension DetailsView {
                     }
                 }
             } header: {
-                Text("Remembered for this title on this device.")
+                Text("Used for every title on this device.")
             }
         }
     }
 
-    /// In the row: icon-only, its caption naming the preset.
+    /// The active preset's name, for the dropdown in the row.
+    var qualityName: String {
+        qualityChoices?.activeName(isMovie: target.isMovie, picked: qualityPresets.picked(target))
+            ?? String(localized: "Quality")
+    }
+
+    /// In the row, right of Play: a dropdown naming the preset.
     @ViewBuilder
     var qualityButton: some View {
         if qualityChoices != nil {
             Menu { qualityMenuItems } label: {
-                Label(qualityLabel, systemImage: DetailsAction.quality.symbol).labelStyle(.iconOnly)
+                HStack(spacing: 12) {
+                    Text(qualityName).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 22, weight: .semibold))
+                }
+                .accessibilityLabel(qualityLabel)
             }
             .focused($focus, equals: .action(.quality))
-            .focusCaption(qualityLabel, shown: focus == .action(.quality))
+            .focusCaption(String(localized: "Quality for every title"), shown: focus == .action(.quality))
         }
     }
 
