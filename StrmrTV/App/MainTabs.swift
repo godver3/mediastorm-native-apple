@@ -55,6 +55,7 @@ struct MainTabs: View {
         .task { await titles.refresh() }
         .task { await listShelves.refresh() }
         .task { await BadgeSettingsStore.shared.refresh() }
+        .task { await ProfileUISettingsStore.shared.refresh() }
         // The profile's saved watch room: kept if it still runs, else forgotten.
         .task { WatchTogetherSession.shared.restore() }
         // Hidden / Set Aside / watched state behind the long-press menus.

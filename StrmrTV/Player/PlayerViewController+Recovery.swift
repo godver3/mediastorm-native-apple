@@ -35,6 +35,8 @@ extension PlayerViewController {
             reportProgress(ended: false)
             return
         }
+        // Background Audio off: stop the sound with the picture.
+        if engine.state == .playing { engine.pause() }
         #endif
         isInBackground = true
         wasBackgrounded = true

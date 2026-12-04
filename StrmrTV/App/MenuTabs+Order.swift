@@ -39,7 +39,7 @@ extension MenuTabsStore {
 
     /// `shownTabIDs` in this device's order.
     func orderedTabIDs(homeViews: HomeViewsStore) -> [String] {
-        DeviceOrder.apply(order, to: shownTabIDs(homeViews: homeViews))
+        DeviceOrder.apply(effectiveOrder, to: shownTabIDs(homeViews: homeViews))
     }
 }
 

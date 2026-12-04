@@ -1,11 +1,14 @@
+import Combine
 import SwiftUI
 
-/// How Home is laid out: two independent device choices. Top Carousel puts
-/// a carousel of one row's titles above the rows, as on the Apple TV app's home; Focused
-/// Title Info is the Classic hero, the title, line, overview and backdrop of the focused
-/// card. Both default to Classic Home: no carousel, info on. The profile has no matching
-/// server field, and the carousel's row defaults to Top 10 (then Trending, then the first
-/// row with titles).
+/// How Home is laid out: two independent choices. Top Carousel puts a carousel of one row's
+/// titles above the rows, as on the Apple TV app's home; Focused Title Info is the Classic
+/// hero, the title, line, overview and backdrop of the focused card. Each is this device's
+/// override (nil follows the profile: `clientUI.focusedInfo` / `shelfTransition` /
+/// `peekNextRow`, the phone's `display.disableMobileTopCarousel` / `mobileTopShelfMode`, the
+/// carousel row from `mobileTopShelfSourceId` / `tvTopShelfSourceId`), else Classic Home: no
+/// carousel on TV, info on. The carousel's row defaults to Top 10 (then Trending, then the
+/// first row with titles).
 @MainActor
 final class HomeStyleStore: ObservableObject {
     static let shared = HomeStyleStore()
@@ -21,6 +24,7 @@ final class HomeStyleStore: ObservableObject {
     static let defaultShelfTransition = ShelfTransition.slide
 
     private let defaults: UserDefaults
+    private var observation: AnyCancellable?
 
     enum Keys {
         static let topCarousel = "homeLayout.topCarousel"
@@ -36,14 +40,14 @@ final class HomeStyleStore: ObservableObject {
         self.defaults = defaults
         Self.migrate(defaults)
         // Through the wrappers, so launch arguments aren't written back as saved settings.
-        _topCarousel = Published(initialValue: defaults.object(forKey: Keys.topCarousel) as? Bool
-            ?? Self.defaultTopCarousel)
-        _focusedInfo = Published(initialValue: defaults.object(forKey: Keys.focusedInfo) as? Bool
-            ?? Self.defaultFocusedInfo)
+        _topCarouselOverride = Published(initialValue: ServerOverride.bool(defaults, Keys.topCarousel))
+        _focusedInfoOverride = Published(initialValue: ServerOverride.bool(defaults, Keys.focusedInfo))
         _carouselRow = Published(initialValue: defaults.string(forKey: Keys.carouselRow))
-        _shelfTransition = Published(initialValue: defaults.string(forKey: Keys.shelfTransition)
-            .flatMap(ShelfTransition.init(rawValue:)) ?? Self.defaultShelfTransition)
-        _peekNextRow = Published(initialValue: defaults.bool(forKey: Keys.peekNextRow))
+        _shelfTransitionOverride = Published(initialValue: defaults.string(forKey: Keys.shelfTransition)
+            .flatMap(ShelfTransition.init(rawValue:)))
+        _peekNextRowOverride = Published(initialValue: ServerOverride.bool(defaults, Keys.peekNextRow))
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.resetOverrides() })
     }
 
     /// Home Style Carousel was the carousel with plain rows: Top Carousel on, Focused Title
@@ -58,52 +62,97 @@ final class HomeStyleStore: ObservableObject {
         log.info("migrated home style \(legacy)")
     }
 
-    @Published var topCarousel: Bool {
-        didSet {
-            defaults.set(topCarousel, forKey: Keys.topCarousel)
-            Self.log.info("top carousel \(topCarousel ? "on" : "off")")
+    private var profile: ProfileUIValues { ProfileUISettingsStore.shared.values }
+
+    @Published var topCarouselOverride: Bool? {
+        didSet { ServerOverride.store(topCarouselOverride, defaults, Keys.topCarousel) }
+    }
+
+    var serverTopCarousel: Bool {
+        #if os(iOS)
+        profile.mobileTopCarousel ?? Self.defaultTopCarousel
+        #else
+        Self.defaultTopCarousel
+        #endif
+    }
+
+    var topCarousel: Bool {
+        get { topCarouselOverride ?? serverTopCarousel }
+        set {
+            topCarouselOverride = newValue
+            Self.log.info("top carousel \(newValue ? "on" : "off")")
         }
     }
 
-    @Published var focusedInfo: Bool {
-        didSet {
-            defaults.set(focusedInfo, forKey: Keys.focusedInfo)
-            Self.log.info("focused title info \(focusedInfo ? "on" : "off")")
-        }
+    @Published var focusedInfoOverride: Bool? {
+        didSet { ServerOverride.store(focusedInfoOverride, defaults, Keys.focusedInfo) }
+    }
+
+    var serverFocusedInfo: Bool { profile.clientUI.focusedInfo ?? Self.defaultFocusedInfo }
+
+    var focusedInfo: Bool {
+        get { focusedInfoOverride ?? serverFocusedInfo }
+        set { focusedInfoOverride = newValue }
     }
 
     /// How Focused Title Info, one shelf to a screen, moves between shelves (and
     /// from the carousel's controls into the first one).
-    @Published var shelfTransition: ShelfTransition {
-        didSet {
-            defaults.set(shelfTransition.rawValue, forKey: Keys.shelfTransition)
-            Self.log.info("shelf transition \(shelfTransition.rawValue)")
-        }
+    @Published var shelfTransitionOverride: ShelfTransition? {
+        didSet { ServerOverride.store(shelfTransitionOverride?.rawValue, defaults, Keys.shelfTransition) }
+    }
+
+    var serverShelfTransition: ShelfTransition {
+        profile.clientUI.shelfTransition.flatMap(ShelfTransition.init(rawValue:)) ?? Self.defaultShelfTransition
+    }
+
+    var shelfTransition: ShelfTransition {
+        get { shelfTransitionOverride ?? serverShelfTransition }
+        set { shelfTransitionOverride = newValue }
     }
 
     /// Peek Next Row: the carousel's buttons sit higher, over the top half of the first row,
     /// rather than on the bottom safe area with that row just out of sight. Off by default.
-    @Published var peekNextRow: Bool {
-        didSet {
-            defaults.set(peekNextRow, forKey: Keys.peekNextRow)
-            Self.log.info("peek next row \(peekNextRow ? "on" : "off")")
-        }
+    @Published var peekNextRowOverride: Bool? {
+        didSet { ServerOverride.store(peekNextRowOverride, defaults, Keys.peekNextRow) }
+    }
+
+    var serverPeekNextRow: Bool { profile.clientUI.peekNextRow ?? false }
+
+    var peekNextRow: Bool {
+        get { peekNextRowOverride ?? serverPeekNextRow }
+        set { peekNextRowOverride = newValue }
     }
 
     /// Classic Home: the defaults, drawn exactly as before the carousel.
     var isClassic: Bool { !topCarousel && focusedInfo }
 
-    /// The shelf id the carousel shows; nil takes the default row.
+    /// The shelf id this device's carousel shows; nil follows the profile's row, else the
+    /// default row.
     @Published var carouselRow: String? {
         didSet {
-            defaults.set(carouselRow, forKey: Keys.carouselRow)
+            ServerOverride.store(carouselRow, defaults, Keys.carouselRow)
             Self.log.info("carousel row \(carouselRow ?? "default")")
         }
+    }
+
+    var effectiveCarouselRow: String? { carouselRow ?? profile.carouselRow }
+
+    func resetOverrides() {
+        topCarouselOverride = nil
+        focusedInfoOverride = nil
+        shelfTransitionOverride = nil
+        peekNextRowOverride = nil
+        carouselRow = nil
     }
 
     /// The row a Default carousel takes among the rows a profile shows.
     static func defaultRow(in shelves: [String]) -> String? {
         HomeCarouselSource.defaultRows.first(where: shelves.contains) ?? shelves.first
+    }
+
+    /// The row Default names in Settings: the profile's, else the default row.
+    func serverRow(in shelves: [String]) -> String? {
+        profile.carouselRow.flatMap { shelves.contains($0) ? $0 : nil } ?? Self.defaultRow(in: shelves)
     }
 }
 

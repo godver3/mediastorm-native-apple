@@ -95,16 +95,17 @@ struct SettingsView: View {
             Section("Home") {
                 NavigationLink("Home Layout") { HomeLayoutSettingsView() }
                 NavigationLink("Menu") { MenuSettingsView() }
-                ChoiceRow(title: "Home Title Logo Size", selection: $logos.scale,
-                          choices: LogoScale.allCases.map { .init(value: $0, name: $0.label) })
+                ChoiceRow(title: "Home Title Logo Size", selection: $logos.homeOverride,
+                          defaultValue: logos.serverScale, choices: LogoScale.allCases.map { .init(value: $0, name: $0.label) })
                     .accessibilityHint(Text("Sizes titles' logos in Home's hero and carousel"))
-                ChoiceRow(title: "Details Title Logo Size", selection: $logos.detailsScale,
-                          choices: LogoScale.allCases.map { .init(value: $0, name: $0.label) })
+                ChoiceRow(title: "Details Title Logo Size", selection: $logos.detailsOverride,
+                          defaultValue: logos.serverDetailsScale, choices: LogoScale.allCases.map { .init(value: $0, name: $0.label) })
                     .accessibilityHint(Text("Sizes titles' logos on details pages"))
             }
 
             Section("Appearance") {
-                ChoiceRow(title: "Show Clock", selection: $clock.enabled, choices: [
+                ChoiceRow(title: "Show Clock", selection: $clock.override,
+                          defaultValue: clock.server ?? true, choices: [
                     .init(value: true, name: String(localized: "On")),
                     .init(value: false, name: String(localized: "Off")),
                 ])
@@ -125,7 +126,8 @@ struct SettingsView: View {
                               .init(value: false, name: String(localized: "Off")),
                           ])
                     .accessibilityHint(Text("Reads the end of an episode for credits when none are known, to offer Next Episode"))
-                ChoiceRow(title: "Auto Switch Sources", selection: $autoSwitch.enabled, choices: [
+                ChoiceRow(title: "Auto Switch Sources", selection: $autoSwitch.override,
+                          defaultValue: autoSwitch.server ?? true, choices: [
                     .init(value: true, name: String(localized: "On")),
                     .init(value: false, name: String(localized: "Off")),
                 ])
@@ -146,6 +148,11 @@ struct SettingsView: View {
 
             Section("Details Page") {
                 DetailsInfoSettingsRows()
+            }
+
+            Section {
+                Button("Reset Layout to Server Defaults") { ProfileUISettingsStore.shared.resetAllOverrides() }
+                    .accessibilityHint(Text("Clears this device's layout choices so they follow the profile's settings"))
             }
 
             Section("Account") {

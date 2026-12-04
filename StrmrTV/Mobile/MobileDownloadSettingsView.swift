@@ -24,7 +24,8 @@ struct MobileDownloadSettingsView: View {
                 Text("More at once can be slower for each; the rest wait in the queue.")
             }
             Section {
-                Toggle("Delete Watched Downloads", isOn: $settings.deleteWatched)
+                MobileOverridePicker("Delete Watched Downloads", selection: $settings.deleteWatchedOverride,
+                                     defaultValue: settings.serverDeleteWatched, choices: MobileChoices.onOff)
             } footer: {
                 Text("Finished downloads you have watched are removed the next time Downloads opens while the server is reachable.")
             }

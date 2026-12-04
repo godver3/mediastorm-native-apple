@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// The day the hub shows. Other days need a server that answers dated scoreboards.
@@ -68,13 +69,34 @@ struct SportsSection: Identifiable {
     }
 }
 
-/// Hide scores: per device, as in the Expo app (`sports.hub.spoilerMode.v1`).
+/// Hide scores: this device's override (as in the Expo app, `sports.hub.spoilerMode.v1`) over
+/// the profile's `clientUI.sportsSpoilerMode` ("hide" / "show"); shown when neither says.
 @MainActor
 final class SportsSpoilers: ObservableObject {
     static let shared = SportsSpoilers()
     private static let key = "sports.spoilerMode"
 
-    @Published var hidden = UserDefaults.standard.bool(forKey: SportsSpoilers.key) {
-        didSet { UserDefaults.standard.set(hidden, forKey: Self.key) }
+    @Published var override = ServerOverride.bool(.standard, SportsSpoilers.key) {
+        didSet { ServerOverride.store(override, .standard, Self.key) }
+    }
+
+    var hidden: Bool {
+        get { ServerOverride.resolve(override, server: server, default: false) }
+        set { override = newValue }
+    }
+
+    var server: Bool? {
+        switch ProfileUISettingsStore.shared.ui.sportsSpoilerMode {
+        case "hide", "hidden": true
+        case "show", "shown": false
+        default: nil
+        }
+    }
+
+    private var observation: AnyCancellable?
+
+    private init() {
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.override = nil })
     }
 }

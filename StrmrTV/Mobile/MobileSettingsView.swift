@@ -80,6 +80,7 @@ struct MobileSettingsView: View {
                 } label: {
                     Label("Cards & Spoilers", systemImage: "rectangle.on.rectangle")
                 }
+                Button("Reset Layout to Server Defaults") { ProfileUISettingsStore.shared.resetAllOverrides() }
             } header: {
                 Text("Preferences")
             } footer: {
@@ -131,8 +132,9 @@ struct MobileSettingsView: View {
         async let spoilers: Void = SpoilerSettingsStore.shared.refresh()
         async let badges: Void = BadgeSettingsStore.shared.refresh()
         async let subtitles: Void = PlaybackCoordinator.shared.refreshSubtitleStyle()
+        async let profileUI: Void = ProfileUISettingsStore.shared.refresh()
         async let name = APIClient.shared.deviceNickname()
-        _ = await (tracks, spoilers, badges, subtitles)
+        _ = await (tracks, spoilers, badges, subtitles, profileUI)
         nickname = await name
     }
 

@@ -13,7 +13,7 @@ struct MenuSettingsView: View {
             SettingsPageTitle("Menu")
             Section {
                 OverridePicker("Menu Style", selection: $menuStyle.choice, options: MenuStyle.allCases,
-                               profileValue: .top) { $0.label }
+                               profileValue: menuStyle.serverStyle ?? .top) { $0.label }
             } footer: {
                 Text("Side Menu puts the menu on the left. Press Left at the screen's left edge, or Menu on a tab's first screen, to open it.")
             }

@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// A tab of the top menu that can be hidden. Home and Settings always show: Home is where
@@ -48,10 +49,19 @@ final class MenuTabsStore: ObservableObject {
         let saved = defaults.dictionary(forKey: Keys.overrides) as? [String: Bool] ?? [:]
         _overrides = Published(initialValue: saved)
         _order = Published(initialValue: defaults.stringArray(forKey: Keys.order) ?? [])
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.resetTabOrder() })
+    }
+
+    private var observation: AnyCancellable?
+
+    /// The order the menu uses: this device's, else the profile's `clientUI.navigationTabOrder`.
+    var effectiveOrder: [String] {
+        order.isEmpty ? ProfileUISettingsStore.shared.ui.navigationTabOrder ?? [] : order
     }
 
     /// The tabs between Home and Settings in this device's order, by id (a `MenuTab` raw
-    /// value or a Home view id); empty for the default order. See `DeviceOrder.apply`.
+    /// value or a Home view id); empty follows the profile's order, else the default. See `DeviceOrder.apply`.
     @Published private(set) var order: [String] {
         didSet { defaults.set(order, forKey: Keys.order) }
     }

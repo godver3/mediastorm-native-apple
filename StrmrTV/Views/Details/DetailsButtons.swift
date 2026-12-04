@@ -1,9 +1,10 @@
+import Combine
 import SwiftUI
 
 /// Which of the details page's secondary actions sit in the action row and which are listed in
 /// More Options instead (Customize Buttons…, at the end of More). Play / Resume and More always
 /// stay in the row, in a fixed order, so a hidden button only closes its gap. Kept on the
-/// device, per profile; Manage Lists starts in More. Quality starts in the row, right of Play.
+/// device, per profile, over the profile's `clientUI.detailsButtonsInMore`; Manage Lists starts in More. Quality starts in the row, right of Play.
 @MainActor
 final class DetailsButtonsStore: ObservableObject {
     typealias Action = DetailsView.DetailsAction
@@ -38,13 +39,30 @@ final class DetailsButtonsStore: ObservableObject {
             defaults.set(saved, forKey: Keys.inMore)
             defaults.set(true, forKey: Keys.qualityToRow)
         }
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.resetToProfile() })
     }
 
+    private var observation: AnyCancellable?
+
     func inMore(profileID: String = APIClient.shared.profileID) -> Set<Action> {
-        guard let raw = saved[profileID] else { return Self.defaultInMore }
+        guard let raw = saved[profileID] else { return serverInMore ?? Self.defaultInMore }
         let placed = Set(known[profileID] ?? Self.legacyCustomizable)
         let unplaced = Self.defaultInMore.filter { !placed.contains($0.rawValue) }
         return Set(raw.compactMap(Action.init(rawValue:))).union(unplaced)
+    }
+
+    /// The profile's `clientUI.detailsButtonsInMore`, for a profile not customized here.
+    var serverInMore: Set<Action>? {
+        ProfileUISettingsStore.shared.ui.detailsButtonsInMore.map { Set($0.compactMap(Action.init(rawValue:))) }
+    }
+
+    /// Follows the profile's buttons again (Reset to Server Defaults).
+    func resetToProfile(profileID: String = APIClient.shared.profileID) {
+        saved[profileID] = nil
+        known[profileID] = nil
+        defaults.set(saved, forKey: Keys.inMore)
+        defaults.set(known, forKey: Keys.known)
     }
 
     func inRow(_ action: Action, profileID: String = APIClient.shared.profileID) -> Bool {

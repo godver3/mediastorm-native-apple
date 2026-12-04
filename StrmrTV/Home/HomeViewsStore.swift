@@ -53,7 +53,9 @@ final class HomeViewsStore: ObservableObject {
             .flatMap { try? JSONDecoder().decode([String: Summary].self, from: $0) } ?? [:]
         views = cached.mapValues { HomeViewDefinition(name: $0.name, icon: $0.icon, mediaFilter: $0.mediaFilter,
                                                       deleted: $0.deleted) }
-        let saved = HomeViews.parse((defaults.dictionary(forKey: Keys.selected) as? [String: String])?[profileID])
+        // Never chosen on this device: the profile's `clientUI.defaultHomeViewId`.
+        let saved = HomeViews.parse((defaults.dictionary(forKey: Keys.selected) as? [String: String])?[profileID]
+            ?? ProfileUISettingsStore.shared.ui.defaultHomeViewId)
         selected = ids.contains(saved) || !HomeViews.isCustom(saved) ? saved : HomeViews.all
     }
 

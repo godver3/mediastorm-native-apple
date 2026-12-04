@@ -33,7 +33,8 @@ enum LiveFilter: Hashable {
 /// search filters; hidden channels are dropped here. Favorites are listed only under the
 /// Favorites filter, not pinned to the top of the others. Favorites and
 /// hidden channels live in the profile's settings (`liveTV`), shared with the Expo app; the
-/// category selection is kept on this device, per profile, and restored on return.
+/// category selection is kept on this device, per profile, and restored on return; until one is
+/// chosen here, the profile's `liveTV.selectedCategories` applies.
 /// Now / next and guide schedules are fetched in batches for the channels on screen.
 @MainActor
 final class LiveStore: ObservableObject {
@@ -113,7 +114,10 @@ final class LiveStore: ObservableObject {
     init(defaults: UserDefaults = .standard, profileID: String = APIClient.shared.profileID) {
         self.defaults = defaults
         self.profileID = profileID
-        let saved = LiveFilter.selecting(Set(defaults.stringArray(forKey: Self.categoriesKey(profileID)) ?? []))
+        // Never chosen on this device: the profile's `liveTV.selectedCategories`.
+        let names = defaults.stringArray(forKey: Self.categoriesKey(profileID))
+            ?? ProfileUISettingsStore.shared.values.liveCategories ?? []
+        let saved = LiveFilter.selecting(Set(names))
         filter = saved
         filterBeforeFavorites = saved
     }

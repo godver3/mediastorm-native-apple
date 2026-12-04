@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// How big the cards are on list grids (lists, streaming services, Watchlist, Continue
@@ -28,7 +29,8 @@ enum GridCardSize: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// This device's grid card size, saved locally.
+/// This device's grid card size: an override over the profile's `clientUI.gridCardSize`
+/// (Medium when neither says).
 @MainActor
 final class GridCardSizeStore: ObservableObject {
     static let shared = GridCardSizeStore()
@@ -36,18 +38,26 @@ final class GridCardSizeStore: ObservableObject {
 
     private let defaults: UserDefaults
     private static let key = "grid.cardSize"
+    private var observation: AnyCancellable?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        _size = Published(initialValue: defaults.string(forKey: Self.key).flatMap(GridCardSize.init(rawValue:)) ?? .medium)
+        _override = Published(initialValue: defaults.string(forKey: Self.key).flatMap(GridCardSize.init(rawValue:)))
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.override = nil })
     }
 
-    @Published var size: GridCardSize {
+    @Published var override: GridCardSize? {
         didSet {
-            guard size != oldValue else { return }
-            defaults.set(size.rawValue, forKey: Self.key)
+            guard override != oldValue else { return }
+            ServerOverride.store(override?.rawValue, defaults, Self.key)
             Self.log.info("grid card size \(size.rawValue)")
         }
+    }
+
+    var size: GridCardSize {
+        get { ServerOverride.resolve(override, server: ProfileUISettingsStore.shared.ui.gridCardSize, default: .medium) }
+        set { override = newValue }
     }
 }
 

@@ -9,6 +9,7 @@ struct MobilePlaybackSettingsView: View {
     @ObservedObject private var tracks = TrackSettingsStore.shared
     @ObservedObject private var atmos = AtmosSettingsStore.shared
     @ObservedObject private var autoSwitch = AutoSwitchSettingsStore.shared
+    @ObservedObject private var backgroundAudio = BackgroundAudioSettingsStore.shared
     @ObservedObject private var credits = CreditsDetectionSettingsStore.shared
     @AppStorage(PhonePlayerOrientation.defaultsKey) private var orientation: PhonePlayerOrientation = .landscape
 
@@ -89,9 +90,12 @@ struct MobilePlaybackSettingsView: View {
             }
 
             Section {
-                Toggle("Auto Switch Sources", isOn: $autoSwitch.enabled)
+                MobileOverridePicker("Auto Switch Sources", selection: $autoSwitch.override,
+                                     defaultValue: autoSwitch.server ?? true, choices: MobileChoices.onOff)
+                MobileOverridePicker("Background Audio", selection: $backgroundAudio.override,
+                                     defaultValue: backgroundAudio.server ?? true, choices: MobileChoices.onOff)
             } footer: {
-                Text("Moves to another source when the current one fails or keeps stalling.")
+                Text("Auto Switch Sources moves to another source when the current one fails or keeps stalling. Background Audio keeps a title playing when you leave the app.")
             }
 
             Section {

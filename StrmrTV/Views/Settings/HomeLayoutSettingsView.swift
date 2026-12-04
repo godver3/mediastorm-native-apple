@@ -19,17 +19,17 @@ struct HomeLayoutSettingsView: View {
                                    profileValue: layout.profile.heroSize) { $0.label }
                 }
                 if style.focusedInfo || style.topCarousel {
-                    ChoiceRow(title: textSizeTitle, selection: $layout.heroTextSize,
-                              choices: HeroTextSize.allCases.map { .init(value: $0, text: Text($0.label)) })
+                    OverridePicker(textSizeTitle, selection: $layout.heroTextSizeOverride, options: HeroTextSize.allCases,
+                                   profileValue: layout.serverHeroTextSize) { $0.label }
                 }
                 OverridePicker("Card Size", selection: $layout.cardSize, options: CardSize.allCases,
                                profileValue: CardSize(nearest: layout.profile.cardScale)) { $0.label }
                 ForEach(ShelfStyle.allCases) { rowStyle in
                     OverridePicker(rowStyle.cardSizeTitle, selection: styleCardSize(rowStyle), options: CardSize.allCases,
-                                   profileValue: CardSize(nearest: layout.effectiveCardScale)) { $0.label }
+                                   profileValue: layout.serverCardSize(for: rowStyle)) { $0.label }
                 }
                 OverridePicker("Card Titles", selection: $layout.cardText, options: CardText.allCases,
-                               profileValue: HomeLayoutStore.defaultCardText) { $0.label }
+                               profileValue: layout.serverCardText) { $0.label }
             } header: {
                 Text("Size")
             } footer: {
@@ -37,7 +37,8 @@ struct HomeLayoutSettingsView: View {
             }
 
             Section {
-                Toggle("View Switcher on Home", isOn: $layout.viewSwitcher)
+                OverridePicker("View Switcher on Home", selection: $layout.viewSwitcherOverride, options: [true, false],
+                               profileValue: layout.serverViewSwitcher) { $0 ? "On" : "Off" }
             } header: {
                 Text("Views")
             } footer: {
@@ -67,8 +68,10 @@ struct HomeLayoutSettingsView: View {
                 OverridePicker("Expand Posters on Focus", selection: $layout.expandPosters, options: [true, false],
                                profileValue: layout.profile.expandPosters) { $0 ? "On" : "Off" }
                 if layout.usesExpandingPosters {
-                    Toggle("Animate Expansion", isOn: $layout.animateExpansion)
-                    Toggle("Show Info When Expanded", isOn: $layout.expandedCardInfo)
+                    OverridePicker("Animate Expansion", selection: $layout.animateExpansionOverride, options: [true, false],
+                                   profileValue: layout.serverAnimateExpansion) { $0 ? "On" : "Off" }
+                    OverridePicker("Show Info When Expanded", selection: $layout.expandedCardInfoOverride,
+                                   options: [true, false], profileValue: layout.serverExpandedCardInfo) { $0 ? "On" : "Off" }
                 }
             } header: {
                 Text("Cards")
@@ -123,22 +126,25 @@ struct HomeLayoutSettingsView: View {
     /// Top Carousel (and the row it shows) and Focused Title Info.
     private var styleSection: some View {
         Section {
-            Toggle("Top Carousel", isOn: $style.topCarousel)
+            OverridePicker("Top Carousel", selection: $style.topCarouselOverride, options: [true, false],
+                           profileValue: style.serverTopCarousel) { $0 ? "On" : "Off" }
             if style.topCarousel {
                 if layout.shelves.isEmpty {
                     Text("Open Home to list its rows.").foregroundStyle(.secondary)
                 } else {
                     ChoiceRow(title: "Carousel Row", selection: $style.carouselRow,
-                              defaultValue: HomeStyleStore.defaultRow(in: layout.shelves.map(\.id)),
+                              defaultValue: style.serverRow(in: layout.shelves.map(\.id)),
                               choices: layout.shelves.map { .init(value: $0.id, name: $0.title) })
                 }
-                Toggle("Peek Next Row", isOn: $style.peekNextRow)
+                OverridePicker("Peek Next Row", selection: $style.peekNextRowOverride, options: [true, false],
+                               profileValue: style.serverPeekNextRow) { $0 ? "On" : "Off" }
             }
-            Toggle("Focused Title Info", isOn: $style.focusedInfo)
+            OverridePicker("Focused Title Info", selection: $style.focusedInfoOverride, options: [true, false],
+                           profileValue: style.serverFocusedInfo) { $0 ? "On" : "Off" }
             // Hero text shows one shelf to a screen; Off scrolls a list of rows.
             if style.focusedInfo && layout.effectiveHeroSize.oneShelf {
-                ChoiceRow(title: "Shelf Transition", selection: $style.shelfTransition,
-                          choices: ShelfTransition.allCases.map { .init(value: $0, text: Text($0.label)) })
+                OverridePicker("Shelf Transition", selection: $style.shelfTransitionOverride,
+                               options: ShelfTransition.allCases, profileValue: style.serverShelfTransition) { $0.label }
             }
         } header: {
             Text("Top of Home")
@@ -186,7 +192,7 @@ private struct ShelfStylePicker: View {
     var body: some View {
         ChoiceRow(title: Text(shelf.title),
                   selection: selection,
-                  defaultValue: .style(layout.defaultStyle(for: shelf.id)),
+                  defaultValue: .style(layout.serverStyle(for: shelf.id)),
                   choices: ShelfStyle.allCases.map { .init(value: Setting.style($0), text: Text($0.label)) }
                       + [.init(value: .hidden, text: Text("Hidden"))])
     }

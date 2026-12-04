@@ -52,10 +52,10 @@ extension PlayerViewController: @MainActor AVPlayerViewControllerDelegate {
     // MARK: Background
 
     /// Whether the engine keeps this session alive while the app is in the background: playing
-    /// (background audio) or in a PiP window. A paused session is torn down by the engine after its
+    /// (background audio, unless Settings › Playback › Background Audio is off) or in a PiP window. A paused session is torn down by the engine after its
     /// grace window, and the player then leaves for the details page on return, as on the TV.
     var keepsPlayingInBackground: Bool {
-        engine.pictureInPictureActive || engine.state == .playing
+        engine.pictureInPictureActive || (engine.state == .playing && BackgroundAudioSettingsStore.shared.enabled)
     }
 
     /// Back in the foreground: carry on when the engine kept the session, otherwise leave for

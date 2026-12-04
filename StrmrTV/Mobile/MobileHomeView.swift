@@ -161,7 +161,7 @@ private extension MobileHomeContent {
 
     /// The Top Carousel's row (Settings › Home), left out of the rows below; empty with it off.
     var carouselSource: HomeCarouselSource {
-        style.topCarousel ? .resolve(slots: store.slots, chosen: style.carouselRow) : HomeCarouselSource()
+        style.topCarousel ? .resolve(slots: store.slots, chosen: style.effectiveCarouselRow) : HomeCarouselSource()
     }
 
     func hideAction(_ shelf: HomeShelf) -> ((HomeCard) -> Void)? {

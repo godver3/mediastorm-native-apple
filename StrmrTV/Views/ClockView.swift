@@ -1,20 +1,32 @@
+import Combine
 import SwiftUI
 import UIKit
 
 /// Settings › Appearance › Show Clock: the time of day in the top-right corner of Home and of the
-/// player while its transport bar (or the software route's HUD) is up. Device only; on by
-/// default. tvOS only: the iPhone / iPad status bar already shows the time.
+/// player while its transport bar (or the software route's HUD) is up. This device's override
+/// over the profile's `clientUI.showClock`; on when neither says. tvOS only: the iPhone / iPad
+/// status bar already shows the time.
 @MainActor
 final class ClockSettingsStore: ObservableObject {
     static let shared = ClockSettingsStore()
 
-    @Published var enabled: Bool { didSet { defaults.set(enabled, forKey: Self.key) } }
+    @Published var override: Bool? { didSet { ServerOverride.store(override, defaults, Self.key) } }
+
+    var enabled: Bool {
+        get { ServerOverride.resolve(override, server: server, default: true) }
+        set { override = newValue }
+    }
+
+    var server: Bool? { ProfileUISettingsStore.shared.ui.showClock }
 
     private let defaults = UserDefaults.standard
     private static let key = "strmrtv.showClock"
+    private var observation: AnyCancellable?
 
     private init() {
-        enabled = defaults.object(forKey: Self.key) as? Bool ?? true
+        override = ServerOverride.bool(defaults, Self.key)
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.override = nil })
     }
 }
 

@@ -1,4 +1,5 @@
 #if os(iOS)
+import Combine
 import Foundation
 
 /// Settings › Downloads, kept on this device (as the Expo app keeps them in AsyncStorage):
@@ -45,9 +46,16 @@ final class DownloadSettings: ObservableObject {
         }
     }
 
-    @Published var deleteWatched: Bool {
-        didSet { defaults.set(deleteWatched, forKey: Key.deleteWatched) }
+    /// Delete once watched: this device's override of `clientUI.downloadsDeleteWatched`.
+    @Published var deleteWatchedOverride: Bool? {
+        didSet { ServerOverride.store(deleteWatchedOverride, defaults, Key.deleteWatched) }
     }
+
+    var serverDeleteWatched: Bool { ProfileUISettingsStore.shared.ui.downloadsDeleteWatched ?? false }
+
+    var deleteWatched: Bool { deleteWatchedOverride ?? serverDeleteWatched }
+
+    private var observation: AnyCancellable?
 
     @Published var keepScreenAwake: Bool {
         didSet {
@@ -64,9 +72,11 @@ final class DownloadSettings: ObservableObject {
         wifiOnly = defaults.bool(forKey: Key.wifiOnly)
         let stored = defaults.integer(forKey: Key.maxConcurrent)
         maxConcurrent = stored == 0 ? 1 : min(max(stored, 1), 3)
-        deleteWatched = defaults.bool(forKey: Key.deleteWatched)
+        deleteWatchedOverride = ServerOverride.bool(defaults, Key.deleteWatched)
         keepScreenAwake = defaults.bool(forKey: Key.keepScreenAwake)
         sort = defaults.string(forKey: Key.sort).flatMap(Sort.init(rawValue:)) ?? .newest
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.deleteWatchedOverride = nil })
     }
 }
 #endif

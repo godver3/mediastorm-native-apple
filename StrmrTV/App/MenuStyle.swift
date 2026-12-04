@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Where the main menu sits: the top tab bar (the default) or the system sidebar on the
@@ -25,13 +26,20 @@ final class MenuStyleStore: ObservableObject {
     private let defaults: UserDefaults
     private static let key = "menu.style"
 
+    private var observation: AnyCancellable?
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         _choice = Published(initialValue: defaults.string(forKey: Self.key).flatMap(MenuStyle.init(rawValue:)))
         Self.log.info("menu style \(style.rawValue)")
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.choice = nil })
     }
 
-    /// This device's choice; nil (Default) is the top bar.
+    /// The profile's style (`clientUI.menuStyle`), nil when it names none this app draws.
+    var serverStyle: MenuStyle? { ProfileUISettingsStore.shared.ui.menuStyle.flatMap(MenuStyle.init(rawValue:)) }
+
+    /// This device's choice; nil (Default) follows the profile, else the top bar.
     @Published var choice: MenuStyle? {
         didSet {
             guard choice != oldValue else { return }
@@ -40,7 +48,7 @@ final class MenuStyleStore: ObservableObject {
         }
     }
 
-    var style: MenuStyle { choice ?? .top }
+    var style: MenuStyle { choice ?? serverStyle ?? .top }
 }
 
 /// The tab view in the chosen style: as it always was (the top bar), or `.sidebarAdaptable`,

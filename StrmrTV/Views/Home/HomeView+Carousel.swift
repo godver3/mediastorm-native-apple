@@ -18,7 +18,7 @@ extension HomeView {
 
     /// The carousel's row; empty with Top Carousel off.
     var carouselSource: HomeCarouselSource {
-        style.topCarousel ? .resolve(slots: store.slots, chosen: style.carouselRow) : HomeCarouselSource()
+        style.topCarousel ? .resolve(slots: store.slots, chosen: style.effectiveCarouselRow) : HomeCarouselSource()
     }
 
     /// Where focus goes on entering the page from the tab bar: the carousel's button last

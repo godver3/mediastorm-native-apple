@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Where the focused card sits in a Home row once the row has scrolled to it
@@ -197,11 +198,11 @@ final class HomeLayoutStore: ObservableObject {
         _focusPosition = Published(initialValue: defaults.string(forKey: Keys.focusPosition)
             .flatMap(FocusedCardPosition.init(rawValue:)))
         _expandPosters = Published(initialValue: Self.bool(defaults, Keys.expandPosters))
-        _animateExpansion = Published(initialValue: Self.bool(defaults, Keys.animateExpansion) ?? true)
-        _expandedCardInfo = Published(initialValue: Self.bool(defaults, Keys.expandedCardInfo) ?? false)
+        _animateExpansionOverride = Published(initialValue: Self.bool(defaults, Keys.animateExpansion))
+        _expandedCardInfoOverride = Published(initialValue: Self.bool(defaults, Keys.expandedCardInfo))
         _heroSize = Published(initialValue: defaults.string(forKey: Keys.heroSize).flatMap(HeroSize.init(rawValue:)))
-        _heroTextSize = Published(initialValue: defaults.string(forKey: Keys.heroTextSize)
-            .flatMap(HeroTextSize.init(rawValue:)) ?? .medium)
+        _heroTextSizeOverride = Published(initialValue: defaults.string(forKey: Keys.heroTextSize)
+            .flatMap(HeroTextSize.init(rawValue:)))
         // The earlier on / off "Titles Under Cards" switch: off carries over as None.
         _cardText = Published(initialValue: defaults.string(forKey: Keys.cardText).flatMap(CardText.init(rawValue:))
             ?? (Self.bool(defaults, Keys.cardTitles) == false ? CardText.off : nil))
@@ -213,8 +214,12 @@ final class HomeLayoutStore: ObservableObject {
         let saved = defaults.dictionary(forKey: Keys.shelfStyles) as? [String: String] ?? [:]
         _shelfStyles = Published(initialValue: saved.compactMapValues(ShelfStyle.init(rawValue:)))
         _hiddenShelves = Published(initialValue: Set(defaults.stringArray(forKey: Keys.hiddenShelves) ?? []))
-        _viewSwitcher = Published(initialValue: Self.bool(defaults, Keys.viewSwitcher) ?? false)
+        _viewSwitcherOverride = Published(initialValue: Self.bool(defaults, Keys.viewSwitcher))
+        observation = ProfileUISettingsStore.shared.observe({ [weak self] in self?.objectWillChange.send() },
+                                                            reset: { [weak self] in self?.resetServerOverrides() })
     }
+
+    private var observation: AnyCancellable?
 
     /// A saved Bool, or nil when unset. `bool(forKey:)` also reads launch arguments
     /// ("-homeLayout.cardTitles 0"), which arrive as strings.
@@ -255,20 +260,21 @@ final class HomeLayoutStore: ObservableObject {
     var effectiveExpandPosters: Bool { expandPosters ?? profile.expandPosters }
 
     /// Whether an expanding poster opens and folds in motion, the row gliding with it
-    /// (device only, on by default); off, the card and the row snap into place.
-    @Published var animateExpansion: Bool {
-        didSet { defaults.set(animateExpansion, forKey: Keys.animateExpansion) }
+    /// (on by default); off, the card and the row snap into place. Override of
+    /// `clientUI.animateExpansion` (`HomeLayout+Server`).
+    @Published var animateExpansionOverride: Bool? {
+        didSet { ServerOverride.store(animateExpansionOverride, defaults, Keys.animateExpansion) }
     }
 
     /// Whether an expanded poster draws the title's logo, its year / rating / genre line
-    /// and overview over its art (device only, off by default).
-    @Published var expandedCardInfo: Bool {
-        didSet { defaults.set(expandedCardInfo, forKey: Keys.expandedCardInfo) }
+    /// and overview over its art (off by default). Override of `clientUI.expandedCardInfo`.
+    @Published var expandedCardInfoOverride: Bool? {
+        didSet { ServerOverride.store(expandedCardInfoOverride, defaults, Keys.expandedCardInfo) }
     }
 
     /// Whether any row on Home draws expanding posters: by default, or set on a row.
     var usesExpandingPosters: Bool {
-        effectiveExpandPosters || shelfStyles.values.contains(.expandingPoster)
+        effectiveExpandPosters || effectiveShelfStyles.values.contains(.expandingPoster)
     }
 
     @Published var heroSize: HeroSize? {
@@ -277,17 +283,17 @@ final class HomeLayoutStore: ObservableObject {
 
     var effectiveHeroSize: HeroSize { heroSize ?? profile.heroSize }
 
-    /// Device only: the profile has no hero text size.
-    @Published var heroTextSize: HeroTextSize {
-        didSet { defaults.set(heroTextSize.rawValue, forKey: Keys.heroTextSize) }
+    /// Override of `clientUI.heroTextSize`.
+    @Published var heroTextSizeOverride: HeroTextSize? {
+        didSet { ServerOverride.store(heroTextSizeOverride?.rawValue, defaults, Keys.heroTextSize) }
     }
 
     @Published var cardSize: CardSize? {
         didSet { defaults.set(cardSize?.rawValue, forKey: Keys.cardSize) }
     }
 
-    /// Where the cards' title and line go (device only). The profile has no such field,
-    /// so Default is Below; Overlay and None fit more rows.
+    /// Where the cards' title and line go: override of `clientUI.cardText`, else Below;
+    /// Overlay and None fit more rows.
     @Published var cardText: CardText? {
         didSet {
             defaults.set(cardText?.rawValue, forKey: Keys.cardText)
@@ -296,18 +302,19 @@ final class HomeLayoutStore: ObservableObject {
     }
 
     static let defaultCardText = CardText.below
-    var effectiveCardText: CardText { cardText ?? Self.defaultCardText }
+    var effectiveCardText: CardText { cardText ?? serverCardText }
 
-    /// The View Switcher pill under the tab bar, which opens the Home View picker (device
-    /// only, off by default).
-    @Published var viewSwitcher: Bool {
-        didSet { defaults.set(viewSwitcher, forKey: Keys.viewSwitcher) }
+    /// The View Switcher pill under the tab bar, which opens the Home View picker (off by
+    /// default). Override of `clientUI.viewSwitcher`.
+    @Published var viewSwitcherOverride: Bool? {
+        didSet { ServerOverride.store(viewSwitcherOverride, defaults, Keys.viewSwitcher) }
     }
 
     /// The card scale: the device's size, else the profile's own scale (not rounded to a size).
     var effectiveCardScale: Double { cardSize?.scale ?? profile.cardScale }
 
-    /// Card sizes chosen for one kind of row (device only); a kind not listed takes Card Size.
+    /// Card sizes chosen on this device for one kind of row, over `clientUI.styleCardSizes`;
+    /// a kind neither lists takes Card Size.
     @Published var styleCardSizes: [ShelfStyle: CardSize] {
         didSet {
             defaults.set(Dictionary(uniqueKeysWithValues: styleCardSizes.map { ($0.key.rawValue, $0.value.rawValue) }),
@@ -316,9 +323,10 @@ final class HomeLayoutStore: ObservableObject {
     }
 
     /// The card scale of rows drawn in a style: its own size, else Card Size's.
-    func cardScale(for style: ShelfStyle) -> Double { styleCardSizes[style]?.scale ?? effectiveCardScale }
+    func cardScale(for style: ShelfStyle) -> Double { effectiveStyleCardSizes[style]?.scale ?? effectiveCardScale }
 
-    /// Card styles chosen for single rows, by shelf id (rows not listed use their default).
+    /// Card styles chosen on this device for single rows, by shelf id, over
+    /// `clientUI.shelfStyles` (rows neither lists use their default).
     @Published private(set) var shelfStyles: [String: ShelfStyle] {
         didSet { defaults.set(shelfStyles.mapValues(\.rawValue), forKey: Keys.shelfStyles) }
     }
@@ -334,7 +342,7 @@ final class HomeLayoutStore: ObservableObject {
         return effectiveExpandPosters ? .expandingPoster : .poster
     }
 
-    func style(for shelf: String) -> ShelfStyle { shelfStyles[shelf] ?? defaultStyle(for: shelf) }
+    func style(for shelf: String) -> ShelfStyle { effectiveShelfStyles[shelf] ?? defaultStyle(for: shelf) }
 
     /// Sets a row's style; nil returns it to the default.
     func setStyle(_ style: ShelfStyle?, for shelf: String) { shelfStyles[shelf] = style }

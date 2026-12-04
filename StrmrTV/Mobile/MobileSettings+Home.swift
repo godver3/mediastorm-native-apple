@@ -10,14 +10,16 @@ struct MobileHomeRowsSettingsView: View {
     @ObservedObject private var style = HomeStyleStore.shared
     @ObservedObject private var shelfOrder = ShelfOrderStore.shared
     @ObservedObject private var upcoming = UpcomingSettingsStore.shared
+    @ObservedObject private var logos = LogoSettingsStore.shared
 
     var body: some View {
         Form {
             Section {
-                Toggle("Top Carousel", isOn: $style.topCarousel)
+                MobileOverridePicker("Top Carousel", selection: $style.topCarouselOverride,
+                                     defaultValue: style.serverTopCarousel, choices: MobileChoices.onOff)
                 if style.topCarousel, !layout.shelves.isEmpty {
                     MobileOverridePicker("Carousel Row", selection: $style.carouselRow,
-                                         defaultValue: HomeStyleStore.defaultRow(in: layout.shelves.map(\.id)),
+                                         defaultValue: style.serverRow(in: layout.shelves.map(\.id)),
                                          choices: layout.shelves.map { .init(value: $0.id, name: $0.title) })
                 }
             } header: {
@@ -51,6 +53,16 @@ struct MobileHomeRowsSettingsView: View {
             } footer: {
                 Text("Hidden rows are left off Home on this device. Continue Watching, My Upcoming, Watch Something, Dashboard, Streaming Services, Recently Watched and collection rows default to landscape cards; other rows to posters.")
             }
+            Section {
+                MobileOverridePicker("Home Title Logo Size", selection: $logos.homeOverride,
+                                     defaultValue: logos.serverScale,
+                                     choices: LogoScale.allCases.map { .init(value: $0, name: $0.label) })
+                MobileOverridePicker("Details Title Logo Size", selection: $logos.detailsOverride,
+                                     defaultValue: logos.serverDetailsScale,
+                                     choices: LogoScale.allCases.map { .init(value: $0, name: $0.label) })
+            } header: {
+                Text("Title Logos")
+            }
             if !layout.shelfStyles.isEmpty || !layout.hiddenShelves.isEmpty {
                 Section {
                     Button("Reset All Rows to Default") { layout.resetShelfStyles() }
@@ -76,7 +88,7 @@ private struct MobileShelfStylePicker: View {
 
     var body: some View {
         MobileOverridePicker(title: Text(shelf.title), selection: selection,
-                             defaultValue: Setting(layout.defaultStyle(for: shelf.id)), choices: [
+                             defaultValue: Setting(layout.serverStyle(for: shelf.id)), choices: [
                                  .init(value: .poster, name: String(localized: "Poster")),
                                  .init(value: .landscape, name: String(localized: "Landscape")),
                                  .init(value: .hidden, name: String(localized: "Hidden")),
