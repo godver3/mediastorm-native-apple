@@ -21,7 +21,7 @@ extension LivePlayerViewController {
         log.info("channel drawer opened")
         weak var page: UIViewController?
         let drawer = LiveChannelDrawer(
-            playingID: channel.id,
+            playing: channel,
             onPick: { [weak self] picked in
                 page?.dismiss(animated: true)
                 self?.log.notice("channel drawer: \(picked.name)")

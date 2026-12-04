@@ -5,7 +5,7 @@ import SwiftUI
 /// right with what's on now, over a scrim that leaves the playing channel visible. It opens on
 /// the playing channel. Menu closes it; a category changes the Live page's filter and reloads.
 struct LiveChannelDrawer: View {
-    let playingID: String
+    let playing: LiveChannel
     let onPick: (LiveChannel) -> Void
     let onClose: () -> Void
 
@@ -16,6 +16,8 @@ struct LiveChannelDrawer: View {
         case filter(LiveFilter)
         case channel(String)
     }
+
+    private var playingID: String { playing.id }
 
     private var filters: [LiveFilter] {
         [.all, .favorites] + store.categories.map { .categories([$0]) }
@@ -36,12 +38,18 @@ struct LiveChannelDrawer: View {
         }
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
-        .defaultFocus($focus, .channel(playingID))
+        .onChange(of: focus) { old, new in
+            // Entering the categories from the channels lands on the active category, not the top.
+            if case .channel = old, case .filter(let f) = new, f != store.filter {
+                focus = .filter(store.filter)
+            }
+        }
     }
 
     // MARK: Categories
 
     private var categoryColumn: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 6) {
                 ForEach(filters, id: \.self) { filter in
@@ -57,10 +65,13 @@ struct LiveChannelDrawer: View {
                     }
                     .buttonStyle(DrawerRowStyle())
                     .focused($focus, equals: .filter(filter))
+                    .id(filter)
                 }
             }
             .padding(.vertical, 60)
             .padding(.horizontal, 40)
+        }
+        .onAppear { proxy.scrollTo(store.filter, anchor: .center) }
         }
         .frame(width: 460)
         .focusSection()
@@ -79,6 +90,7 @@ struct LiveChannelDrawer: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
+                    nowPlayingHeader
                     if channels.isEmpty {
                         Text(store.loadError ?? String(localized: "No channels"))
                             .font(.callout).foregroundStyle(.secondary).padding(24)
@@ -95,10 +107,38 @@ struct LiveChannelDrawer: View {
                 .padding(.vertical, 60)
                 .padding(.horizontal, 24)
             }
-            .onAppear { proxy.scrollTo(playingID, anchor: .center) }
+            .task {
+                // Lazy rows don't exist until scrolled to, so defaultFocus fell back to the top:
+                // scroll the playing row in, let it lay out, then focus it.
+                proxy.scrollTo(playingID, anchor: .center)
+                try? await Task.sleep(for: .milliseconds(50))
+                if store.visibleChannels.contains(where: { $0.id == playingID }) {
+                    focus = .channel(playingID)
+                } else if let first = store.visibleChannels.first {
+                    focus = .channel(first.id)
+                }
+            }
         }
         .frame(width: 760)
         .focusSection()
+    }
+
+    /// What's on the playing channel, so it reads even when the current category doesn't list it.
+    private var nowPlayingHeader: some View {
+        HStack(spacing: 20) {
+            ChannelLogo(channel: playing, size: CGSize(width: 96, height: 54), font: .caption, namesChannel: false)
+                .frame(width: 96, height: 54)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Now playing").font(.caption2.weight(.semibold)).foregroundStyle(.tint).textCase(.uppercase)
+                Text(playing.name).font(.callout.weight(.semibold)).lineLimit(1)
+                if let now = store.current(playing) {
+                    Text(now.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 18)
+        .onAppear { store.needNowNext(playing) }
     }
 
     private func channelRow(_ channel: LiveChannel) -> some View {
