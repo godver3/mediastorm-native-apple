@@ -369,6 +369,9 @@ final class LivePlayerViewController: EnginePlayerViewController {
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        // A page over the player (the channel drawer) passes up presses it leaves unhandled:
+        // they are not the player's (arrows would seek the timeshift, Up jump to live).
+        guard presentedViewController == nil else { return }
         // Without AVKit's chrome Menu has to close the player itself, once the HUD has nothing
         // open (an open layer is closed by the base class's Menu recognizer).
         if ownsTransport, presses.contains(where: { $0.type == .menu }) {
