@@ -73,7 +73,7 @@ struct SportsLineupLists: View {
             }
             ForEach(players) { player in
                 HStack(spacing: 18) {
-                    Text(player.number ?? "–").fontWeight(.bold).foregroundStyle(Color.accentColor).frame(width: 56, alignment: .leading)
+                    Text(player.number ?? "–").fontWeight(.bold).foregroundStyle(Color.appAccent).frame(width: 56, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(player.name).lineLimit(1)
                         Text(player.position ?? String(localized: "Position unavailable")).font(.caption).foregroundStyle(.secondary)
@@ -82,7 +82,7 @@ struct SportsLineupLists: View {
                     if player.subbedIn || player.subbedOut {
                         Text([player.subbedIn ? String(localized: "↑ Came on") : nil, player.subbedOut ? String(localized: "↓ Went off") : nil]
                             .compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption).foregroundStyle(Color.accentColor)
+                            .font(.caption).foregroundStyle(Color.appAccent)
                     }
                 }
                 .sportsReadout()

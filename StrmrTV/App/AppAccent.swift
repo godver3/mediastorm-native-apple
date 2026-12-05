@@ -29,8 +29,8 @@ private struct AppAccentModifier: ViewModifier {
     @ObservedObject private var profile = ProfileUISettingsStore.shared
 
     func body(content: Content) -> some View {
-        let accent = AppAccent.color(profile.values.accentColor)
         #if os(iOS)
+        let accent = AppAccent.color(profile.values.accentColor)
         // iPhone: UIKit's window tint only (tab bar selection, alerts, sheets, controls and
         // Color.accentColor resolve to it). A SwiftUI root .tint would also tint the glass
         // toolbar buttons, which are chrome and stay neutral.
@@ -38,9 +38,9 @@ private struct AppAccentModifier: ViewModifier {
             .onAppear { Self.applyToWindows(accent) }
             .onChange(of: profile.values.accentColor) { _, hex in Self.applyToWindows(AppAccent.color(hex)) }
         #else
+        // Apple TV: no root tint. tvOS fills menus and bordered buttons with the tint and
+        // draws their label in it too, which blanked them; accent uses read Color.appAccent.
         content
-            .tint(accent)
-            .accentColor(accent)
         #endif
     }
 
@@ -52,6 +52,11 @@ private struct AppAccentModifier: ViewModifier {
         }
     }
     #endif
+}
+
+extension Color {
+    /// The active profile's accent (`AppAccent`), for selected / active content.
+    @MainActor static var appAccent: Color { AppAccent.color(ProfileUISettingsStore.shared.values.accentColor) }
 }
 
 extension View {

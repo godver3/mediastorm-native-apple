@@ -131,12 +131,12 @@ struct NewAiringTag: View {
             Text("NEW")
                 .font(.caption2.weight(.heavy))
                 .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(Capsule().fill(Color.accentColor))
+                .background(Capsule().fill(Color.appAccent))
                 .foregroundStyle(.white)
         } else {
             Text("NEW")
                 .font(.caption2.weight(.heavy))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.appAccent)
         }
     }
 }

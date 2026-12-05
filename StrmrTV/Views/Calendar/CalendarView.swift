@@ -24,9 +24,8 @@ struct CalendarView: View {
     static let panelWidth: CGFloat = 550
     /// The feed and timeline stop short of the panel's opaque part (Expo's preview reservation).
     static let panelReservation: CGFloat = 512
-    /// Expo's default accent (`accent.primary`, #3f66ff): the rail's selection and the
-    /// timeline marker. The app has no accent theming yet, and its tint is white.
-    static let accent = Color(red: 0x3f / 255, green: 0x66 / 255, blue: 1)
+    /// The rail's selection and the timeline marker: the profile accent (`AppAccent`).
+    @MainActor static var accent: Color { .appAccent }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {

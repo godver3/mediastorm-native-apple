@@ -97,7 +97,7 @@ struct SportsBaseballLineScoreView: View {
                 Text("TEAM").gridColumnAlignment(.leading).frame(minWidth: SportsMetric.tv(120, phone: 64), alignment: .leading)
                 ForEach(score.innings, id: \.number) { inning in
                     Text("\(inning.number)").frame(width: cell)
-                        .foregroundStyle(inning.number == score.current ? Color.accentColor : .secondary)
+                        .foregroundStyle(inning.number == score.current ? Color.appAccent : .secondary)
                 }
                 Divider().frame(height: 24)
                 ForEach(score.totals, id: \.label) { Text($0.label).frame(width: cell + 8) }
@@ -116,7 +116,7 @@ struct SportsBaseballLineScoreView: View {
                     Divider().frame(height: 30)
                     ForEach(score.totals, id: \.label) { total in
                         Text(home ? total.home : total.away).fontWeight(.bold).frame(width: cell + 8)
-                            .foregroundStyle(total.label == "R" ? Color.accentColor : .primary)
+                            .foregroundStyle(total.label == "R" ? Color.appAccent : .primary)
                     }
                 }
             }

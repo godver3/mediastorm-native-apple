@@ -90,7 +90,7 @@ struct SportsTimeouts: View {
             Text("TO").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
             if let count {
                 ForEach(0..<3, id: \.self) { index in
-                    Circle().fill(index < count ? Color.accentColor : .clear)
+                    Circle().fill(index < count ? Color.appAccent : .clear)
                         .overlay(Circle().strokeBorder(Color.secondary, lineWidth: 1))
                         .frame(width: 11, height: 11)
                 }

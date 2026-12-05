@@ -98,7 +98,7 @@ struct SportsGameHeader: View {
         let record = spoilers ? [] : [team.record, page.isFootballLeague ? team.standingSummary.map { String(localized: "Current: \($0)") } : nil]
             .compactMap { $0?.isEmpty == false ? $0 : nil }
         let text = VStack(alignment: trailing ? .trailing : .leading, spacing: 6) {
-            (ball ? Text("\(name) \(Text(Image(systemName: "football.fill")).foregroundStyle(Color.accentColor))") : Text(name))
+            (ball ? Text("\(name) \(Text(Image(systemName: "football.fill")).foregroundStyle(Color.appAccent))") : Text(name))
                 .font(.title3.weight(.semibold)).lineLimit(page.kind == .tennis ? 3 : 2).minimumScaleFactor(0.8)
                 .multilineTextAlignment(trailing ? .trailing : .leading)
                 .accessibilityLabel(ball ? String(localized: "\(name), has possession") : name)

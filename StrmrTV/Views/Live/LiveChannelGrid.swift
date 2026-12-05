@@ -64,7 +64,7 @@ struct LiveChannelCard: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if playingID == channel.id {
-                        Image(systemName: "play.fill").font(.caption).foregroundStyle(Color.accentColor).padding(14)
+                        Image(systemName: "play.fill").font(.caption).foregroundStyle(Color.appAccent).padding(14)
                     } else if store.hidden.contains(channel.id) {
                         Image(systemName: "eye.slash").font(.caption).foregroundStyle(.secondary).padding(14)
                     }

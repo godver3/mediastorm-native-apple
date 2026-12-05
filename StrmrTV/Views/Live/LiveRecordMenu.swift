@@ -124,7 +124,7 @@ struct LiveRecordingBadge: View {
     var body: some View {
         Image(systemName: recording.status == .running ? "record.circle.fill" : "clock")
             .font(.caption2.weight(.bold))
-            .foregroundStyle(recording.status == .running ? Color.red : Color.accentColor)
+            .foregroundStyle(recording.status == .running ? Color.red : Color.appAccent)
             .accessibilityLabel(recording.status.label)
     }
 }

@@ -253,7 +253,7 @@ private struct GuideRow: View {
                     Text(channel.name).font(.caption.weight(.semibold)).lineLimit(2)
                     HStack(spacing: 8) {
                         if playingID == channel.id {
-                            Image(systemName: "play.fill").font(.caption2).foregroundStyle(Color.accentColor)
+                            Image(systemName: "play.fill").font(.caption2).foregroundStyle(Color.appAccent)
                         }
                         if isFavorite {
                             Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow)

@@ -52,7 +52,7 @@ struct SportsChipStyle: ButtonStyle {
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(Capsule().fill(selected ? Color.accentColor : Color(.tertiarySystemFill)))
+            .background(Capsule().fill(selected ? Color.appAccent : Color(.tertiarySystemFill)))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .accessibilityAddTraits(selected ? .isSelected : [])
         #else

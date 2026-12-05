@@ -100,7 +100,7 @@ struct SportsBoxScore: View {
                         Text(row.name).lineLimit(1)
                         if let jersey = row.jersey { Text("#\(jersey)").font(.caption).foregroundStyle(.secondary) }
                         if target == SportsPlayerTarget(teamID: team.id, playerID: row.id, category: table.category) {
-                            Text("Selected Player").font(.caption2.weight(.bold)).foregroundStyle(Color.accentColor)
+                            Text("Selected Player").font(.caption2.weight(.bold)).foregroundStyle(Color.appAccent)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

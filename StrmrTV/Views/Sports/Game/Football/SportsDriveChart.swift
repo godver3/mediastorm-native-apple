@@ -79,7 +79,7 @@ struct SportsDriveChart: View {
 
     private func marks(_ context: inout GraphicsContext, team: SportsTeam, lanes: [SportsFootballPlay], highlighted: String?) {
         let hex = page.colorHex(team)
-        let color = Color(hex: hex) ?? .accentColor
+        let color = Color(hex: hex) ?? .appAccent
         let ink: Color = SportsTeamColors.contrast(hex, "#ffffff") >= 4.5 ? .white : .black
         let own = { (yard: Double) in SportsFootballYards.own(yard, for: team, in: page.game) }
         if drive.hasReliablePath, let start = drive.knownStart, let end = drive.knownEnd {

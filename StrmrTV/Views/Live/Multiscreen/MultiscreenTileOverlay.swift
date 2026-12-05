@@ -54,7 +54,7 @@ struct MultiscreenTileOverlay: View {
                 if audible, slot.channel != nil {
                     Image(systemName: "speaker.wave.2.fill")
                         .font(roomy ? .callout : .caption)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.appAccent)
                         .accessibilityLabel("Playing audio")
                 }
             }
@@ -104,7 +104,7 @@ struct MultiscreenDockDetails: View {
                     if !meta.isEmpty { Text(meta).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 if audible, slot.channel != nil {
-                    Image(systemName: "speaker.wave.2.fill").foregroundStyle(Color.accentColor)
+                    Image(systemName: "speaker.wave.2.fill").foregroundStyle(Color.appAccent)
                 }
             }
             if let description = programme.current?.description, !description.isEmpty {

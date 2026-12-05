@@ -51,7 +51,7 @@ struct SportsPlayRow: View {
 
     /// The scoring side's colour, else the page's accent.
     private var scoringColor: Color {
-        page.team(id: play.teamId).map { SportsTeamColors.color($0, in: page.game) } ?? Color.accentColor
+        page.team(id: play.teamId).map { SportsTeamColors.color($0, in: page.game) } ?? Color.appAccent
     }
 }
 

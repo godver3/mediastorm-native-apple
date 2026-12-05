@@ -17,7 +17,7 @@ struct SportsFootballPossessionField: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 20) {
                     Text(pause?.title ?? String(localized: "\(possession.offense.shortName) possession →"))
-                        .font(.headline).foregroundStyle(Color.accentColor)
+                        .font(.headline).foregroundStyle(Color.appAccent)
                     Spacer(minLength: 0)
                     Text(pause.map { $0.subtitle ?? "" } ?? situationLine).font(.headline).multilineTextAlignment(.trailing)
                 }
@@ -56,7 +56,7 @@ struct SportsFootballPossessionField: View {
 
     private func marks(_ context: inout GraphicsContext, lanes: [SportsFootballPlayInfo]) {
         let hex = page.colorHex(possession.offense)
-        let color = Color(hex: hex) ?? .accentColor
+        let color = Color(hex: hex) ?? .appAccent
         let arrowColor = SportsTeamColors.contrast(hex, "#075332") >= 3 ? color : Color.white
         let ink: Color = SportsTeamColors.contrast(hex, "#ffffff") >= 4.5 ? .white : .black
         if let ball = possession.ball {

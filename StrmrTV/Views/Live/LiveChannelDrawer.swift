@@ -129,7 +129,7 @@ struct LiveChannelDrawer: View {
             ChannelLogo(channel: playing, size: CGSize(width: 96, height: 54), font: .caption, namesChannel: false)
                 .frame(width: 96, height: 54)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Now playing").font(.caption2.weight(.semibold)).foregroundStyle(.tint).textCase(.uppercase)
+                Text("Now playing").font(.caption2.weight(.semibold)).foregroundStyle(Color.appAccent).textCase(.uppercase)
                 Text(playing.name).font(.callout.weight(.semibold)).lineLimit(1)
                 if let now = store.current(playing) {
                     Text(now.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -155,7 +155,7 @@ struct LiveChannelDrawer: View {
                 }
                 Spacer(minLength: 8)
                 if channel.id == playingID {
-                    Image(systemName: "speaker.wave.2.fill").font(.callout).foregroundStyle(.tint)
+                    Image(systemName: "speaker.wave.2.fill").font(.callout).foregroundStyle(Color.appAccent)
                 }
             }
             .padding(.horizontal, 20)
