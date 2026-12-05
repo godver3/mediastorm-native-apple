@@ -26,7 +26,7 @@ extension LivePlayerViewController {
             stremioFailover.noteTuned(index: tune.stremioStreamIndex ?? channel.stremioStreamIndex,
                                       available: tune.stremioStreamIndexes)
         }
-        timeshiftWindow = tuneIsDirect ? Self.timeshiftWindowSeconds : nil
+        timeshiftWindow = tuneIsDirect ? Self.timeshiftWindowSeconds : tune.sessionTimeshiftSeconds
         playlistURL = tuneIsDirect ? nil : tune.url
         log.notice("adopting the guide preview's \(self.channel.name) (\(self.tuneIsDirect ? "direct" : "hls session"))")
     }
@@ -68,7 +68,8 @@ extension LivePlayerViewController {
         let back = LivePreviewTune(
             channel: channel,
             tune: LiveTune(url: url, sessionID: sessionID, stremioStreamIndex: channel.stremioStreamIndex,
-                           stremioStreamIndexes: nil),
+                           stremioStreamIndexes: nil,
+                           sessionTimeshiftSeconds: tuneIsDirect ? nil : timeshiftWindow),
             rememberedHLS: hlsMode != .asConfigured)
         guard LiveGuidePreview.active?.takeBack(back) == true else { return false }
         // The preview owns the session now: stop only this player's timers.

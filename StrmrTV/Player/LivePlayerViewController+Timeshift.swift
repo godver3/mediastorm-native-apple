@@ -5,8 +5,8 @@ import UIKit
 /// Live timeshift: pause a channel, go back up to 30 minutes and return to live. For a direct
 /// stream the engine keeps the window on the device (`dvrWindowSeconds`), bounded by its disk
 /// budget (a quarter of the free space, at most 2 GiB), so a high-bitrate channel may hold less.
-/// The server's timeshift setting is for Android TV only; an HLS session (the fallback) stays
-/// live only.
+/// An HLS session (a source set to HLS, or the fallback) asks the server for its timeshift window
+/// (`sessionTimeshift`, sized by the admin's setting) and pauses and seeks inside that instead.
 ///
 /// On the native route AVKit's own transport bar does the rest: it shows the window as a
 /// scrubber, pauses and seeks it, and offers its return-to-live. The software route has no AVKit

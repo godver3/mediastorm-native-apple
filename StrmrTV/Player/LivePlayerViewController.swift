@@ -196,8 +196,9 @@ final class LivePlayerViewController: EnginePlayerViewController {
                 self.sessionID = sessionID
                 tunedURL = url
                 tuneIsDirect = sessionID == nil
-                // The engine keeps the window on the device, for a direct stream only.
-                timeshiftWindow = sessionID == nil ? Self.timeshiftWindowSeconds : nil
+                // A direct stream's window the engine keeps on the device; an HLS session's is
+                // the server's, when it keeps one.
+                timeshiftWindow = sessionID == nil ? Self.timeshiftWindowSeconds : start.sessionTimeshiftSeconds
                 applyTimeshiftMode()
                 playlistURL = sessionID == nil ? nil : url
                 startKeepAlive()

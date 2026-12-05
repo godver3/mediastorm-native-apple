@@ -145,6 +145,9 @@ struct LiveStart: Decodable {
     /// one, in the addon's order (a direct stream reports neither).
     let stremioStreamIndex: Int?
     let stremioStreamIndexes: [Int]?
+    /// The rewind window the server keeps for an HLS session (`sessionTimeshift`); 0 or absent
+    /// for none.
+    let timeshiftWindowSeconds: Int?
 }
 
 /// An opened live channel (`APIClient.startLive`).
@@ -154,4 +157,7 @@ struct LiveTune {
     let sessionID: String?
     let stremioStreamIndex: Int?
     let stremioStreamIndexes: [Int]?
+    /// An HLS session's server-side rewind window, nil for none (and for a direct stream, whose
+    /// window the engine keeps on the device).
+    var sessionTimeshiftSeconds: Double? = nil
 }

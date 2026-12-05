@@ -60,17 +60,21 @@ extension APIClient {
     /// or an HLS session (`sessionID`, kept alive with `keepLiveSessionAlive`).
     /// `token=` / `profileUnlock=` ride in the query as on every header-less media URL.
     /// `forceHLS`: an HLS session even when the source is set to direct (`format=hls`).
+    /// An HLS session keeps the server's timeshift window (`sessionTimeshift`), so it pauses and
+    /// rewinds as a direct stream does with the window the engine keeps on the device.
     func startLive(_ channel: LiveChannel, programTitle: String?,
                    forceHLS: Bool = false) async throws -> LiveTune {
         var query = liveStartQuery(channel, programTitle: programTitle)
         if forceHLS { query["format"] = "hls" }
+        query["sessionTimeshift"] = "1"
         let start: LiveStart = try await send("GET", "/api/live/hls/start", query: query, timeout: 60)
         let isDirect = start.isDirect == true
         guard let path = isDirect ? start.streamUrl : start.playlistUrl, !path.isEmpty else {
             throw APIError.notReady("The server did not return a stream for this channel")
         }
         return LiveTune(url: try mediaURL(apiPath: path), sessionID: isDirect ? nil : start.sessionId,
-                        stremioStreamIndex: start.stremioStreamIndex, stremioStreamIndexes: start.stremioStreamIndexes)
+                        stremioStreamIndex: start.stremioStreamIndex, stremioStreamIndexes: start.stremioStreamIndexes,
+                        sessionTimeshiftSeconds: isDirect ? nil : start.timeshiftWindowSeconds.flatMap { $0 > 0 ? Double($0) : nil })
     }
 
     /// The `/api/live/hls/start` query for `channel`.
