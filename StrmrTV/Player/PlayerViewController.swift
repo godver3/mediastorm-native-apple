@@ -54,6 +54,9 @@ final class PlayerViewController: EnginePlayerViewController {
     var didPrefetchNext = false
     var countdown: (remaining: Int, timer: Timer)?
     var isAdvancing = false
+    /// Set when the viewer skips the credits (Skip Credits or Next Episode): the item then
+    /// reports as finished, so it is marked watched even short of the 90% threshold.
+    var finishedByUser = false
     static let countdownSeconds = 7
     /// Share of the runtime after which the next episode starts resolving (as the Expo player).
     static let prefetchFraction = 0.9

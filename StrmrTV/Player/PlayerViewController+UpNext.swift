@@ -34,6 +34,7 @@ extension PlayerViewController {
                 for: segment, next: nextEpisode, countdown: countdown?.remaining,
                 skip: { [weak self] end in
                     guard let self else { return }
+                    if segment.type == "outro" { self.finishedByUser = true }
                     Task { await self.engine.seek(to: min(end, self.engine.duration)) }
                 },
                 playNext: { [weak self] next in self?.playNext(next) }
@@ -107,6 +108,7 @@ extension PlayerViewController {
         var next = next
         next.speed = playbackSpeed
         isAdvancing = true
+        finishedByUser = true
         stopCountdown()
         log.notice("playing next: \(next.episode?.code ?? "?")")
         dismiss(animated: true) { PlaybackCoordinator.shared.play(next) }

@@ -126,8 +126,8 @@ extension PlayerViewController {
     }
 
     func reportProgress(ended: Bool, paused: Bool? = nil) {
-        let position = lastKnownPosition
         let duration = lastKnownDuration
+        let position = finishedByUser ? max(lastKnownPosition, duration) : lastKnownPosition
         guard duration > 0, position > 0 else { return }
         #if DEBUG
         guard request.reportsProgress else { return }
