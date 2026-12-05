@@ -119,8 +119,8 @@ struct LiveGuideView: View {
         }
     }
 
-    /// The brand yellow, as on Android TV (the app sets no accent colour, so tvOS's is white).
-    static let nowLineColor = Color(red: 0xF5 / 255, green: 0xB4 / 255, blue: 0)
+    /// The profile accent (`AppAccent`), as on Android TV and the phones.
+    @MainActor static var nowLineColor: Color { .appAccent }
 
     /// Behind the cells: the unfocused ones are translucent, the focused one covers it.
     @ViewBuilder private var nowLine: some View {

@@ -4,12 +4,12 @@ import SwiftUI
 import UIKit
 #endif
 
-/// The app's accent: the profile's `display.appearance.accentColor` ("#RRGGBB"), else the
-/// brand amber the web app and Android use. Applied at the root (`appAccent()`), so tints,
+/// The app's accent: the profile's `display.appearance.accentColor` ("#RRGGBB"), else a soft
+/// grey (#C7CAD6), the same default as Android. Applied at the root (`appAccent()`), so tints,
 /// `Color.accentColor` and, on iPhone, UIKit's window tint (tab bar, alerts, sheets) follow
 /// it. On Apple TV it colours what already used the accent; the white focus treatment stays.
 enum AppAccent {
-    static let defaultHex = "#F5B400"
+    static let defaultHex = "#C7CAD6"
 
     /// The colour for a profile value; an empty or malformed one falls back to the default.
     static func color(_ hex: String?) -> Color {
