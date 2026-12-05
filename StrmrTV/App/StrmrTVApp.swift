@@ -18,6 +18,7 @@ struct StrmrTVApp: App {
         WindowGroup {
             #if os(iOS)
             MobileRootView()
+                .appAccent()
             #else
             RootView()
                 // Top Shelf links; held by the router until the main tabs are up.
@@ -26,6 +27,7 @@ struct StrmrTVApp: App {
                 // tvOS draws glass buttons, but a rounded rectangle on some (the A10X Apple TV
                 // 4K), which looked boxy and didn't match capsule overlays like the resume fill.
                 .buttonBorderShape(.capsule)
+                .appAccent()
             #endif
         }
     }

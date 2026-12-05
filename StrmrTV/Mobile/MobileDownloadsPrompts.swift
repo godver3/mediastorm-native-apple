@@ -102,7 +102,7 @@ struct MobileDownloadRowActions: ViewModifier {
                     Button { DownloadManager.shared.resume(item.id) } label: {
                         Label("Resume", systemImage: "arrow.down")
                     }
-                    .tint(.blue)
+                    .tint(.accentColor)
                 case .completed:
                     EmptyView()
                 }

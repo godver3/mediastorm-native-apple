@@ -48,7 +48,7 @@ final class MobileTransportView: UIView {
         close.accessibilityIdentifier = "player.close"
         let airPlay = AVRoutePickerView()
         airPlay.tintColor = .white
-        airPlay.activeTintColor = .systemBlue
+        airPlay.activeTintColor = AppAccent.uiColor
         airPlay.prioritizesVideoDevices = true
 
         titleLabel.font = .preferredFont(forTextStyle: .headline)

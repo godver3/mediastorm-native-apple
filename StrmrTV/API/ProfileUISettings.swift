@@ -45,10 +45,17 @@ struct ProfileUIValues: Codable, Equatable, Sendable {
     var mobileTopShelfMode: String?
     var mobileTopShelfSourceID: String?
     var tvTopShelfSourceID: String?
+    /// `display.appearance.accentColor`: "#RRGGBB", or nil / empty for the brand default
+    /// (`AppAccent`).
+    var accentColor: String?
 
     /// Decodes the profile settings document, tolerating any missing section.
     static func decode(_ data: Data) -> ProfileUIValues? {
-        struct Display: Decodable { let disableMobileTopCarousel: Bool? }
+        struct Appearance: Decodable { let accentColor: String? }
+        struct Display: Decodable {
+            let disableMobileTopCarousel: Bool?
+            let appearance: Appearance?
+        }
         struct Live: Decodable { let selectedCategories: [String]? }
         struct Home: Decodable {
             let mobileTopShelfMode: String?
@@ -67,7 +74,8 @@ struct ProfileUIValues: Codable, Equatable, Sendable {
                                disableMobileTopCarousel: doc.display?.disableMobileTopCarousel,
                                mobileTopShelfMode: doc.homeShelves?.mobileTopShelfMode,
                                mobileTopShelfSourceID: doc.homeShelves?.mobileTopShelfSourceId,
-                               tvTopShelfSourceID: doc.homeShelves?.tvTopShelfSourceId)
+                               tvTopShelfSourceID: doc.homeShelves?.tvTopShelfSourceId,
+                               accentColor: doc.display?.appearance?.accentColor)
     }
 
     /// Whether a phone's Home shows the top carousel by the profile, nil when it doesn't say.

@@ -77,6 +77,8 @@ final class HomeStore: ObservableObject {
     private var menuChanges: AnyCancellable?
     /// Re-publishes when rows are hidden, shown or reordered in Settings.
     private var hiddenChanges: AnyCancellable?
+    /// Reloads when the unwatched-count badge turns on (see `init`).
+    private var badgeChanges: AnyCancellable?
 
     init(view: String = HomeViews.all) {
         self.view = view
@@ -87,6 +89,22 @@ final class HomeStore: ObservableObject {
         hiddenChanges = HomeLayoutStore.shared.$hiddenShelves.dropFirst().removeDuplicates().map { _ in () }
             .merge(with: ShelfOrderStore.shared.$order.dropFirst().removeDuplicates().map { _ in () })
             .sink { [weak self] _ in Task { @MainActor in self?.publish() } }
+        // Rows ask for unwatched episode counts only while the badge shows
+        // (`APIClient.countsPaths`). On a first launch Home's rows go out before the profile's
+        // badge list arrives, so the count badges would be missing until the next reload
+        // (Search, loading later, had them): reload once the count turns on.
+        let badges = BadgeSettingsStore.shared
+        badgeChanges = badges.$server.combineLatest(badges.$unwatchedCount)
+            .map { server, device in device ?? BadgeVisibility.resolve(device: [:], server: server).unwatchedCount }
+            .removeDuplicates()
+            .dropFirst()
+            .filter { $0 }
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.hasLoaded || self.loadsRunning > 0 else { return }
+                    await self.load()
+                }
+            }
     }
 
     // MARK: Loading

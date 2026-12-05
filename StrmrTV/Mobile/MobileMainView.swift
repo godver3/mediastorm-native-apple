@@ -67,6 +67,9 @@ struct MobileMainView: View {
         .task { await stores.listShelves.refresh() }
         .task { await BadgeSettingsStore.shared.refresh() }
         .task { await ProfileUISettingsStore.shared.refresh() }
+        // The profile's menu (navigationTabVisibility), as the TV's MainTabs loads it;
+        // without it the phone shows only MenuTab.serverDefault (no Live, Calendar, …).
+        .task { await menu.refresh(profileID: APIClient.shared.profileID) }
         .task { WatchTogetherSession.shared.restore() }
         .onReceive(NotificationCenter.default.publisher(for: .continueWatchingChanged)) { _ in
             Task { await stores.titles.refreshContinueWatching() }

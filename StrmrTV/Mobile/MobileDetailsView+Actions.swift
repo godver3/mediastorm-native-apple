@@ -2,8 +2,8 @@
 import SwiftUI
 
 /// Play / Resume and Start Over, then the Expo phone page's secondary actions as round icon
-/// buttons with captions: Choose Source, Versions, Trailer, Watchlist, Lists and the watch
-/// state (a toggle for movies, the bulk menu for series).
+/// buttons with captions: Choose Source, Versions, Trailer, Watchlist, Lists, the watch
+/// state (a toggle for movies, the bulk menu for series) and Download.
 extension MobileDetailsView {
     var actionsSection: some View {
         VStack(spacing: 18) {
@@ -35,6 +35,7 @@ extension MobileDetailsView {
                     DetailsListsMenu(target: target).menuStyle(.button)
                 }
                 watchedAction
+                MobileDownloadAction(model: model, episode: target.isMovie ? nil : model.activeEpisode)
             }
             .modifier(MobileSecondaryActionStyle())
             .buttonBorderShape(.circle)
