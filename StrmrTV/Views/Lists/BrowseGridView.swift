@@ -7,6 +7,7 @@ struct BrowseGridView: View {
     let list: BrowseList
 
     @EnvironmentObject private var store: CustomListsStore
+    @EnvironmentObject private var watchlist: WatchlistStore
     @Environment(\.dismiss) private var dismiss
 
     private static let pageSize = 60
@@ -82,6 +83,9 @@ struct BrowseGridView: View {
         .task(id: ReloadKey(options: options, revision: store.revision)) { await reload() }
         // Titles added to or removed from this list (from any Add to List sheet): update in place.
         .onChange(of: customID.flatMap { store.itemRevisions[$0] }) { Task { await refreshInPlace() } }
+        // The Watchlist: a title added or removed elsewhere (a details page) updates in place.
+        .onChange(of: list == .watchlist ? watchlist.items.map(\.id) : []) { Task { await refreshInPlace() } }
+        .environment(\.removeFromWatchlist, list == .watchlist ? { target in removeFromWatchlist(target) } : nil)
         .alert("Rename List", isPresented: $renaming) {
             TextField("Name", text: $newName)
             Button("Rename") { Task { await rename() } }
@@ -225,6 +229,31 @@ struct BrowseGridView: View {
         } catch {
             (entries, fetched, total) = previous
             actionError = error.localizedDescription
+        }
+    }
+
+    /// "Remove from Watchlist" in the Watchlist's own grid: the card goes at once, then the
+    /// server is told; a failure brings it back.
+    private func removeFromWatchlist(_ target: DetailsTarget) {
+        let previous = (entries, fetched, total)
+        entries.removeAll { entry in
+            if case let .item(item) = entry { return WatchlistStore.matches(item, target) }
+            return entry.id == target.titleID
+        }
+        guard entries.count < previous.0.count else {
+            Task { try? await watchlist.remove(target) }
+            return
+        }
+        fetched = max(0, fetched - 1)
+        total = total.map { max(0, $0 - 1) }
+        Task {
+            do {
+                try await watchlist.remove(target)
+                actionError = nil
+            } catch {
+                (entries, fetched, total) = previous
+                actionError = error.localizedDescription
+            }
         }
     }
 

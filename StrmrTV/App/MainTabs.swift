@@ -100,8 +100,11 @@ struct MainTabs: View {
             NavigationStack { SportsHubView() }.pinsSideMenu()
         case .watchlist:
             NavigationStack {
-                WatchlistView()
+                // The full list grid, as on the phones: sorts, Movies / Shows, watch status,
+                // genres, an A–Z index and a random pick.
+                ListPage(list: .watchlist)
                     .navigationDestination(for: DetailsTarget.self, destination: details)
+                    .navigationDestination(for: LibraryShowTarget.self) { LibraryShowView(target: $0).pinsSideMenu() }
                     .navigationDestination(for: PersonRef.self) { PersonPage(person: $0).pinsSideMenu() }
             }
             .pinsSideMenu()
