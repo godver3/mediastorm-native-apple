@@ -52,25 +52,4 @@ struct MobileDownloadAction: View {
         }
     }
 }
-
-/// The details top bar's Cast button (Android's, beside More): always shown, filled while a
-/// cast session runs. It opens the device picker and sends Play's usual resolve to the device.
-struct MobileDetailsCastButton: View {
-    @ObservedObject var model: MobileDetailsModel
-    @ObservedObject private var cast = CastController.shared
-
-    var body: some View {
-        Button {
-            CastPresenter.showPicker { device in CastController.shared.arm(device) { model.playPrimary() } }
-        } label: {
-            if cast.session != nil {
-                Image(systemName: "tv.and.mediabox.fill")
-            } else {
-                Image.castIcon()
-            }
-        }
-        .disabled(model.primaryTarget == nil || model.title == nil)
-        .accessibilityLabel(cast.session != nil ? "Casting" : "Cast")
-    }
-}
 #endif

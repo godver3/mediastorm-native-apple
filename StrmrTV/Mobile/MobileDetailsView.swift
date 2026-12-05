@@ -55,7 +55,6 @@ struct MobileDetailsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { Text("") }
-            ToolbarItem(placement: .topBarTrailing) { MobileDetailsCastButton(model: model) }
             ToolbarItem(placement: .topBarTrailing) { moreMenu }
         }
         .task { await model.load() }

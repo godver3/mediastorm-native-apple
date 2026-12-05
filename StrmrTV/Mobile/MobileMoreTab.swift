@@ -50,7 +50,12 @@ struct MobileMoreList: View {
     var body: some View {
         List(sections) { section in
             NavigationLink(value: section) {
-                Label(section.title, systemImage: section.symbol)
+                Label {
+                    Text(section.title)
+                } icon: {
+                    // Neutral, as Android's: the accent marks selected content only.
+                    Image(systemName: section.symbol).foregroundStyle(.secondary)
+                }
             }
         }
         .navigationTitle("More")
