@@ -38,6 +38,7 @@ struct SettingsView: View {
         // Title-safe margins; the list's own margins hold the focus lift.
         .padding(.horizontal, 30)
         .task { await checkConnection() }
+        .identifyPingAlert()
         .task(id: session.isRemote) { await pollRoute() }
         .task { await trailers.refresh() }
         .task { await credits.refresh() }

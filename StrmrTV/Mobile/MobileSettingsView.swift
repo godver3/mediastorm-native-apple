@@ -119,6 +119,7 @@ struct MobileSettingsView: View {
             MobileAboutSection()
         }
         .navigationTitle("Settings")
+        .identifyPingAlert()
         .task { nickname = await APIClient.shared.deviceNickname() }
         .task { await TrackSettingsStore.shared.refresh() }
         .task { await SpoilerSettingsStore.shared.refresh() }
