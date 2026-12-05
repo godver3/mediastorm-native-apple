@@ -6,7 +6,6 @@ struct SettingsView: View {
     @ObservedObject private var logs = LogUploader.shared
     @ObservedObject private var trailers = TrailerSettingsStore.shared
     @ObservedObject private var credits = CreditsDetectionSettingsStore.shared
-    @ObservedObject private var autoSwitch = AutoSwitchSettingsStore.shared
     @ObservedObject private var logos = LogoSettingsStore.shared
     @ObservedObject private var clock = ClockSettingsStore.shared
     @State private var status: ConnectionStatus = .checking
@@ -127,12 +126,6 @@ struct SettingsView: View {
                               .init(value: false, name: String(localized: "Off")),
                           ])
                     .accessibilityHint(Text("Reads the end of an episode for credits when none are known, to offer Next Episode"))
-                ChoiceRow(title: "Auto Switch Sources", selection: $autoSwitch.override,
-                          defaultValue: autoSwitch.server ?? true, choices: [
-                    .init(value: true, name: String(localized: "On")),
-                    .init(value: false, name: String(localized: "Off")),
-                ])
-                    .accessibilityHint(Text("Moves to another source when the current one fails or keeps stalling"))
                 MatchContentRow()
                 TrackSettingsRows()
                 AtmosSettingsRows()
