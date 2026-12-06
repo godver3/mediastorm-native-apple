@@ -14,8 +14,8 @@ struct LivePreviewTune {
 #if os(tvOS)
 /// The guide's preview (a device setting, off by default, switched on the Live page's More
 /// menu): Select on a channel plays it in the info panel, as a traditional guide's
-/// picture-in-guide; Select again on the channel playing opens it full screen. Focus moving to
-/// another channel stops it. It is the full-screen player's own stream: tuned as the
+/// picture-in-guide, and keeps playing as focus moves; Select again on the channel playing opens
+/// it full screen, Select on another channel switches the preview to it. It is the full-screen player's own stream: tuned as the
 /// player tunes (`/api/live/hls/start`, direct or HLS) on the shared engine, with display matching
 /// off. Select hands it to `LivePlayerViewController`, which adopts it without tuning (`handOff`);
 /// closing the player hands it back still playing (`takeBack`), so neither way reloads.
@@ -40,6 +40,9 @@ final class LiveGuidePreview: ObservableObject {
     private var wanted: LiveChannel?
     /// The channel Select started in the panel (tuning or playing); Select on it again goes full screen.
     private var previewing: LiveChannel?
+    /// The channel that went full screen: back in the guide it plays in the panel again, retuned
+    /// when the player could not hand its stream back (`takeBack`).
+    private var reopen: LiveChannel?
     private var tuneTask: Task<Void, Never>?
     /// The full-screen player holds the engine (or is opening a channel): nothing tunes here.
     private var paused = false
@@ -76,16 +79,11 @@ final class LiveGuidePreview: ObservableObject {
     /// The guide appeared, with the preview on.
     func activate() { Self.active = self }
 
-    /// Focus moved to `channel` (nil: off the guide's rows). Nothing tunes on focus; a preview
-    /// of another channel stops, so the panel never shows one channel's picture under another's.
+    /// Focus moved to `channel` (nil: off the guide's rows). Nothing tunes or stops on focus: the
+    /// channel playing keeps playing until Select picks another.
     func focus(_ channel: LiveChannel?) {
-        guard let channel, channel.id != wanted?.id else { return }
+        guard let channel else { return }
         wanted = channel
-        guard !paused, previewing != nil, previewing?.id != channel.id else { return }
-        tuneTask?.cancel()
-        release()
-        previewing = nil
-        failed = false
     }
 
     /// Select on `channel`'s cell. True: the preview took it (it starts playing in the panel).
@@ -105,6 +103,7 @@ final class LiveGuidePreview: ObservableObject {
     func handOff(to next: LiveChannel) -> LivePreviewTune? {
         tuneTask?.cancel()
         previewing = nil
+        reopen = next
         guard let tuned, tuned.channel.id == next.id, hasPicture, !failed else {
             stop()
             return nil
@@ -120,7 +119,9 @@ final class LiveGuidePreview: ObservableObject {
     /// The player closed on `back`, still playing: the preview carries on with it when it is the
     /// focused channel. False when the guide wants something else; the player stops it then.
     func takeBack(_ back: LivePreviewTune) -> Bool {
-        guard Self.active === self, paused, wanted?.id == back.channel.id else { return false }
+        guard Self.active === self, paused else { return false }
+        wanted = back.channel
+        reopen = nil
         paused = false
         tuned = back
         previewing = back.channel
@@ -136,14 +137,18 @@ final class LiveGuidePreview: ObservableObject {
     func stop(pausing: Bool = true) {
         paused = pausing
         previewing = nil
+        if !pausing { reopen = nil }
         tuneTask?.cancel()
         release()
     }
 
-    /// Nothing tunes again by itself: the next Select does.
     private func resume() {
         guard paused, Self.active === self else { return }
         paused = false
+        if let reopen {
+            self.reopen = nil
+            _ = select(reopen)
+        }
     }
 
     private func tune(_ next: LiveChannel) async {
