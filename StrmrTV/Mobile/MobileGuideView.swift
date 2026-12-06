@@ -26,7 +26,7 @@ struct MobileGuideView: View {
 
     private var compact: Bool { sizeClass == .compact }
     var channelWidth: CGFloat { compact ? 92 : 190 }
-    private var end: Date { LiveStore.halfHour(now).addingTimeInterval(24 * 3600) }
+    private var end: Date { LiveStore.halfHour(now).addingTimeInterval(LiveStore.phoneGuideAhead) }
     /// Points per second of airtime.
     private var scale: CGFloat {
         let visible: TimeInterval = compact && width < 600 ? 5400 : 3 * 3600
@@ -98,7 +98,7 @@ struct MobileGuideView: View {
         placed = true
     }
 
-    /// Moves the grid's left edge back as far as catch-up reaches (half an hour to a day), and
+    /// Moves the grid's left edge back a day (`LiveStore.guideHistory`, at most a day here), and
     /// re-scrolls so the same time stays on screen: the scroll offset is measured from `start`,
     /// so changing it alone slides the view (a day's catch-up put it on yesterday).
     private func reach(back history: TimeInterval) {

@@ -31,12 +31,20 @@ extension LiveChannel {
 }
 
 extension LiveStore {
-    /// How far back the guide pages: the longest archive among the channels shown (capped at
-    /// a week, the server's default EPG retention), else the half hour it always kept.
+    /// How far back the guide pages: the longest archive among the channels shown, and at least
+    /// a day (past programmes stay listed; without an archive they tune the channel live),
+    /// capped at a week, the server's default EPG retention.
     var guideHistory: TimeInterval {
         let window = visibleChannels.lazy.compactMap(\.catchupWindow).max() ?? 0
-        return min(max(window, 1800), 7 * 86_400)
+        return min(max(window, 86_400), 7 * 86_400)
     }
+
+    /// How far ahead the guide scrolls: two weeks, the most guide the server keeps (HDHomeRun).
+    /// Days past what the provider sends just show no programmes.
+    static let guideAhead: TimeInterval = 14 * 86_400
+    /// The phone guide's reach ahead: a week (the server's default retention). Its one scrolling
+    /// row is laid out whole, so it stays shorter than the paged TV guide.
+    static let phoneGuideAhead: TimeInterval = 7 * 86_400
 }
 
 extension APIClient {

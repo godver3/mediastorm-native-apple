@@ -64,9 +64,9 @@ struct LiveGuideView: View {
     private var scale: CGFloat {
         max(width - CardGridLayout.inset * 2 - Self.channelWidth, 400) / Self.span
     }
-    /// Back as far as the provider's catch-up reaches (`LiveStore.guideHistory`), else half an hour.
+    /// Back a day, or as far as the provider's catch-up reaches (`LiveStore.guideHistory`).
     private var earliest: Date { LiveStore.halfHour(now).addingTimeInterval(-store.guideHistory) }
-    private var latest: Date { LiveStore.halfHour(now).addingTimeInterval(24 * 3600) }
+    private var latest: Date { LiveStore.halfHour(now).addingTimeInterval(LiveStore.guideAhead - Self.span) }
 
     var body: some View {
         let channels = store.visibleChannels
