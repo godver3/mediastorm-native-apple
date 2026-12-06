@@ -59,6 +59,11 @@ struct LiveGuideView: View {
         #endif
     }
 
+    #if os(tvOS)
+    /// The preview Select plays in the panel, when it is on.
+    private var guidePreview: LiveGuidePreview? { previewOn ? preview : nil }
+    #endif
+
     private var windowEnd: Date { windowStart.addingTimeInterval(Self.span) }
     /// Points per second of airtime.
     private var scale: CGFloat {
@@ -86,6 +91,9 @@ struct LiveGuideView: View {
                         GuideRow(channel: channel, cells: cells(for: channel), scale: scale, now: now,
                                  isFavorite: store.favorites.contains(channel.id),
                                  recordings: store.recordings.filter { $0.channelId == channel.id }, focus: $focus)
+                            #if os(tvOS)
+                            .environment(\.liveGuidePreview, guidePreview)
+                            #endif
                             .id(channel.id)
                             .onAppear {
                                 onScreen.ids.insert(channel.id)
@@ -240,6 +248,10 @@ private struct GuideRow: View {
     /// The channel's scheduled / recording ones, which mark their programmes.
     let recordings: [Recording]
     var focus: FocusState<GuideCellID?>.Binding
+    #if os(tvOS)
+    /// On: the first Select plays the channel in the panel, the second opens it full screen.
+    @Environment(\.liveGuidePreview) private var preview
+    #endif
     @Environment(\.liveChannelPick) private var pick
     @Environment(\.livePlayingChannelID) private var playingID
 
@@ -273,6 +285,9 @@ private struct GuideRow: View {
                         if let p = cell.program, p.stop <= Date(), channel.canReplay(p) {
                             return CatchupPlayback.play(channel, program: p)
                         }
+                        #if os(tvOS)
+                        if let preview, preview.select(channel) { return }
+                        #endif
                         LivePlayback.play(channel, program: cell.program?.isAiring(at: Date()) == true ? cell.program : nil)
                     } label: {
                         GuideCellLabel(cell: cell, now: now, recording: recording(during: cell.program),

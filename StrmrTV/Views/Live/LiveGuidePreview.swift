@@ -13,8 +13,9 @@ struct LivePreviewTune {
 
 #if os(tvOS)
 /// The guide's preview (a device setting, off by default, switched on the Live page's More
-/// menu): the focused channel plays in the info panel once focus has rested on it a moment, as
-/// a traditional guide's picture-in-guide. It is the full-screen player's own stream: tuned as the
+/// menu): Select on a channel plays it in the info panel, as a traditional guide's
+/// picture-in-guide; Select again on the channel playing opens it full screen. Focus moving to
+/// another channel stops it. It is the full-screen player's own stream: tuned as the
 /// player tunes (`/api/live/hls/start`, direct or HLS) on the shared engine, with display matching
 /// off. Select hands it to `LivePlayerViewController`, which adopts it without tuning (`handOff`);
 /// closing the player hands it back still playing (`takeBack`), so neither way reloads.
@@ -37,14 +38,14 @@ final class LiveGuidePreview: ObservableObject {
     @Published private(set) var ownsEngine = false
     private var tuned: LivePreviewTune? { didSet { ownsEngine = tuned != nil } }
     private var wanted: LiveChannel?
+    /// The channel Select started in the panel (tuning or playing); Select on it again goes full screen.
+    private var previewing: LiveChannel?
     private var tuneTask: Task<Void, Never>?
     /// The full-screen player holds the engine (or is opening a channel): nothing tunes here.
     private var paused = false
     private var keepAliveTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let log = AppLog(category: "live")
-    /// Focus resting this long tunes: scrolling past channels opens nothing.
-    static let settle: Duration = .milliseconds(900)
 
     var engine: AetherEngine? { PlaybackCoordinator.shared.sharedEngine }
 
@@ -75,23 +76,35 @@ final class LiveGuidePreview: ObservableObject {
     /// The guide appeared, with the preview on.
     func activate() { Self.active = self }
 
-    /// Focus moved to `channel` (nil: off the guide's rows).
+    /// Focus moved to `channel` (nil: off the guide's rows). Nothing tunes on focus; a preview
+    /// of another channel stops, so the panel never shows one channel's picture under another's.
     func focus(_ channel: LiveChannel?) {
-        guard channel?.id != wanted?.id else { return }
+        guard let channel, channel.id != wanted?.id else { return }
         wanted = channel
+        guard !paused, previewing != nil, previewing?.id != channel.id else { return }
         tuneTask?.cancel()
-        guard let channel, !paused else { return }
-        tuneTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.settle)
-            guard !Task.isCancelled else { return }
-            await self?.tune(channel)
-        }
+        release()
+        previewing = nil
+        failed = false
+    }
+
+    /// Select on `channel`'s cell. True: the preview took it (it starts playing in the panel).
+    /// False: it is already the preview's channel, so the caller opens it full screen.
+    func select(_ channel: LiveChannel) -> Bool {
+        wanted = channel
+        if previewing?.id == channel.id, !failed { return false }
+        paused = false
+        previewing = channel
+        tuneTask?.cancel()
+        tuneTask = Task { [weak self] in await self?.tune(channel) }
+        return true
     }
 
     /// `next` is opening full screen. The preview's own channel, playing, goes to the player as is
     /// (the session with it); anything else stops, and the player tunes for itself.
     func handOff(to next: LiveChannel) -> LivePreviewTune? {
         tuneTask?.cancel()
+        previewing = nil
         guard let tuned, tuned.channel.id == next.id, hasPicture, !failed else {
             stop()
             return nil
@@ -110,6 +123,7 @@ final class LiveGuidePreview: ObservableObject {
         guard Self.active === self, paused, wanted?.id == back.channel.id else { return false }
         paused = false
         tuned = back
+        previewing = back.channel
         channel = back.channel
         failed = false
         hasPicture = engine?.hasFirstFrameReadyForDisplay ?? false
@@ -121,16 +135,15 @@ final class LiveGuidePreview: ObservableObject {
     /// The guide went away, or something else takes the engine: stop and free the source.
     func stop(pausing: Bool = true) {
         paused = pausing
+        previewing = nil
         tuneTask?.cancel()
         release()
     }
 
+    /// Nothing tunes again by itself: the next Select does.
     private func resume() {
         guard paused, Self.active === self else { return }
         paused = false
-        let target = wanted
-        wanted = nil
-        focus(target)
     }
 
     private func tune(_ next: LiveChannel) async {
@@ -214,8 +227,7 @@ struct LiveGuidePreviewView: View {
             if preview.ownsEngine, let engine = preview.engine {
                 AetherPlayerSurface(engine: engine)
             }
-            // The channel playing stays up while focus settles on another (`settle`); the logo
-            // only until a picture is up, or when it won't play.
+            // The logo only until a picture is up, or when it won't play.
             if let channel, !preview.hasPicture || preview.failed {
                 ChannelLogo(channel: channel, size: CGSize(width: 200, height: 100), font: .title3, namesChannel: false)
             }
@@ -223,5 +235,9 @@ struct LiveGuidePreviewView: View {
         .frame(width: Self.size(large: large, largest: largest).width, height: Self.size(large: large, largest: largest).height)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
+}
+extension EnvironmentValues {
+    /// The guide's preview, when it is on: Select on a cell goes to it first.
+    @Entry var liveGuidePreview: LiveGuidePreview?
 }
 #endif
