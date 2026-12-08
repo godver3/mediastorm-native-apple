@@ -153,13 +153,14 @@ final class PlayerViewController: EnginePlayerViewController {
         installStreamInfo(file: currentSource.releaseName, source: currentSource.origin)
         #if os(iOS)
         installMobileControls()
-        #else
-        installTransportHUD(softwareHUD)
-        softwareHUD.flash()
         #endif
     }
 
     override var transportHUD: SoftwareTransportHUD? { softwareHUD }
+
+    /// VOD keeps AVKit's own bar (its seek, scrubbing and thumbnails) on the native route; the
+    /// app's HUD is the transport only on the software route, where AVKit has no AVPlayer.
+    override var ownsTransport: Bool { softwareSurfaceMounted }
 
     #if os(iOS)
     override func viewDidLayoutSubviews() {
@@ -205,7 +206,7 @@ final class PlayerViewController: EnginePlayerViewController {
                 }
                 engine.play()
                 #if os(tvOS)
-                startThumbnails()
+                if ownsTransport { startThumbnails() }
                 #endif
                 startProgressTimer()
                 startWatchTogether()
@@ -223,13 +224,11 @@ final class PlayerViewController: EnginePlayerViewController {
 
     func makeLoadOptions() -> LoadOptions {
         var options = baseLoadOptions()
-        #if os(iOS)
-        // Scrub thumbnails in AVKit's bar (the phone's hardware route): an I-frame rendition in
-        // the engine's master is the one input AVPlayerViewController takes previews from. The
-        // engine leaves it out where it can't serve every keyframe and logs why. tvOS draws its
-        // own bar, with the backend's thumbnails (`+Scrub`).
+        // Scrub thumbnails in AVKit's bar (the hardware route): an I-frame rendition in the
+        // engine's master is the one input AVPlayerViewController takes previews from. The engine
+        // leaves it out where it can't serve every keyframe and logs why. The software route's
+        // HUD uses the backend's thumbnails (`+Scrub`).
         options.serveIFramePlaylist = previewsEnabled
-        #endif
         // TrueHD Atmos / DTS:X heights (Settings › Playback); the engine renders them on VOD only.
         options.objectAudioRendering = AtmosSettingsStore.shared.rendering
         #if os(iOS)

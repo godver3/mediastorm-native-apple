@@ -103,12 +103,24 @@ extension PlayerViewController {
         }
         mobileSoftwareSurfaceChanged(mounted: mounted)
         #else
-        // The HUD is the transport on both routes (`viewDidLoad`); only the subtitle overlay moves.
+        // The HUD is the transport on the software route only; AVKit's bar on the native route.
         if mounted {
             Self.fill(subtitleOverlay, in: overlayHost)
             overlayHost.insertSubview(subtitleOverlay, aboveSubview: softwareSurface)
+            customInfoViewControllers = []
+            installTransportHUD(softwareHUD)
+            softwareHUD.flash()
+            startThumbnails()
         } else {
             subtitleOverlay.removeFromSuperview()
+            softwareHUD.removeFromSuperview()
+            // The Stream tab goes back to AVKit's info panel.
+            if streamInfoTab.parent != nil {
+                streamInfoTab.willMove(toParent: nil)
+                streamInfoTab.view.removeFromSuperview()
+                streamInfoTab.removeFromParent()
+            }
+            customInfoViewControllers = [streamInfoTab]
             if !didFinish { mountSubtitleOverlay() }
         }
         #endif
