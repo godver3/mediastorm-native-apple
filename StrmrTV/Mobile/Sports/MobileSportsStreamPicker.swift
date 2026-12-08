@@ -19,6 +19,9 @@ struct MobileSportsStreamPicker: View {
     @State private var error: String?
     @State private var autoPlayWaiting = false
     @StateObject private var lookups = SportsStreamLookups()
+    @StateObject private var quality = SportsQualityChecks()
+    /// The release of a long press also selects; ignore it.
+    @State private var suppressSelectUntil = Date.distantPast
 
     private var rows: [SportsStreamRow] { SportsStreamOptions.rows(matches, lookups: lookups.states) }
 
@@ -41,8 +44,16 @@ struct MobileSportsStreamPicker: View {
                     if !rows.isEmpty {
                         Section(subtitle) {
                             ForEach(rows) { row in
-                                Button { play(row.match) } label: { MobileSportsStreamRow(row: row).contentShape(Rectangle()) }
+                                Button { play(row.match) } label: {
+                                    MobileSportsStreamRow(row: row, quality: quality.state(row.match))
+                                        .contentShape(Rectangle())
+                                }
                                     .buttonStyle(.plain)
+                                    // Long press: check the stream's quality and that it is up; the row shows the result.
+                                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+                                        suppressSelectUntil = Date().addingTimeInterval(1.5)
+                                        quality.check(row.match)
+                                    })
                                     .accessibilityIdentifier("sports-stream-\(row.match.channelId)"
                                         + (row.match.stremioStreamIndex.map { "-\($0)" } ?? ""))
                             }
@@ -53,7 +64,7 @@ struct MobileSportsStreamPicker: View {
                             Button { broad = true } label: { Label("Search All Sources", systemImage: "magnifyingglass") }
                                 .accessibilityIdentifier("sports-search-all")
                         } footer: {
-                            Text("Looks past the default sources set for this competition.")
+                            Text("Long-press a stream to check its quality. Search All Sources looks past the default sources set for this competition.")
                         }
                     }
                 }
@@ -71,6 +82,7 @@ struct MobileSportsStreamPicker: View {
             await lookups.run(matches)
         }
         .onChange(of: lookups.states) { checkAutoPlay() }
+        .onDisappear { quality.cancelAll() }
     }
 
     private var subtitle: String {
@@ -110,6 +122,7 @@ struct MobileSportsStreamPicker: View {
     }
 
     private func play(_ match: SportsStreamMatch) {
+        guard Date() >= suppressSelectUntil else { return }
         autoPlayWaiting = false
         onPick(match)
     }
@@ -118,6 +131,7 @@ struct MobileSportsStreamPicker: View {
 /// A stream: the channel's logo, title and source line, and how sure the match is.
 private struct MobileSportsStreamRow: View {
     let row: SportsStreamRow
+    var quality: SportsQualityCheck?
 
     var body: some View {
         let match = row.match
@@ -133,6 +147,10 @@ private struct MobileSportsStreamRow: View {
                 Text(row.loading ? [details, String(localized: "Loading streams…")].filter { !$0.isEmpty }.joined(separator: " · ")
                      : details)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                ForEach(SportsQualityChecks.summary(quality), id: \.self) { line in
+                    Text(line).font(.caption.weight(.medium)).lineLimit(2)
+                        .foregroundStyle(isAvailable ? Color.green : .secondary)
+                }
             }
             Spacer(minLength: 8)
             Text(match.isStrong ? "Strong" : "Possible")
@@ -142,6 +160,11 @@ private struct MobileSportsStreamRow: View {
                 .foregroundStyle(match.isStrong ? Color.green : .secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var isAvailable: Bool {
+        if case .available = quality { return true }
+        return false
     }
 }
 #endif

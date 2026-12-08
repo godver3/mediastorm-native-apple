@@ -73,6 +73,9 @@ struct SportsStreamPicker: View {
     /// A single strong match waits for its Stremio lookup before it plays by itself.
     @State private var autoPlayWaiting = false
     @StateObject private var lookups = SportsStreamLookups()
+    @StateObject private var quality = SportsQualityChecks()
+    /// The release of a long press also selects; ignore it.
+    @State private var suppressSelectUntil = Date.distantPast
 
     private var rows: [SportsStreamRow] { SportsStreamOptions.rows(matches, lookups: lookups.states) }
 
@@ -102,6 +105,11 @@ struct SportsStreamPicker: View {
                     if let error { Text(error).foregroundStyle(.secondary) }
                     ForEach(rows) { row in
                         Button { play(row.match) } label: { self.row(row) }
+                            // Long press: check the stream's quality and that it is up; the row shows the result.
+                            .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+                                suppressSelectUntil = Date().addingTimeInterval(1.5)
+                                quality.check(row.match)
+                            })
                             .accessibilityIdentifier("sports-stream-\(row.match.channelId)"
                                 + (row.match.stremioStreamIndex.map { "-\($0)" } ?? ""))
                     }
@@ -123,12 +131,14 @@ struct SportsStreamPicker: View {
             await lookups.run(matches)
         }
         .onChange(of: lookups.states) { checkAutoPlay() }
+        .onDisappear { quality.cancelAll() }
     }
 
     private var subtitle: String {
         if loading || waitingOnLookup { return String(localized: "Looking for live channels") }
         let count = rows.count
-        return count == 1 ? String(localized: "1 stream") : String(localized: "\(count) streams")
+        let streams = count == 1 ? String(localized: "1 stream") : String(localized: "\(count) streams")
+        return count == 0 ? streams : streams + " · " + String(localized: "Hold select on a stream to check its quality")
     }
 
     private func row(_ row: SportsStreamRow) -> some View {
@@ -143,6 +153,7 @@ struct SportsStreamPicker: View {
                 Text(row.loading ? [details(match), String(localized: "Loading streams…")].filter { !$0.isEmpty }
                         .joined(separator: " · ") : details(match))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                qualityLines(match)
             }
             Spacer()
             Text(match.isStrong ? "Strong match" : "Possible match")
@@ -154,6 +165,14 @@ struct SportsStreamPicker: View {
     }
 
     private func details(_ match: SportsStreamMatch) -> String { SportsStreamSearch.details(match) }
+
+    @ViewBuilder private func qualityLines(_ match: SportsStreamMatch) -> some View {
+        let state = quality.state(match)
+        ForEach(SportsQualityChecks.summary(state), id: \.self) { line in
+            Text(line).font(.caption.weight(.medium)).lineLimit(1)
+                .foregroundStyle(state.map { if case .available = $0 { true } else { false } } == true ? Color.green : .secondary)
+        }
+    }
 
     private func search(broad: Bool) async {
         autoPlayWaiting = false
@@ -191,6 +210,7 @@ struct SportsStreamPicker: View {
     }
 
     private func play(_ match: SportsStreamMatch) {
+        guard Date() >= suppressSelectUntil else { return }
         autoPlayWaiting = false
         onPick(match)
     }
