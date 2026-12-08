@@ -104,12 +104,16 @@ extension LivePlayerViewController {
         let at = scrub.target ?? playhead
         guard let program = LiveCatchupRules.program(at: at, in: catchupPrograms) else {
             hud.setTitle(channel.name, subtitle: nil)
+            hud.setHeadline(LiveLineup.headline(channel))
             hud.update(position: 0, duration: 0, paused: isPaused)
             hud.setLive(airedFraction: nil, behind: max(0, now.timeIntervalSince(playhead)))
             return
         }
         let length = max(1, program.stop.timeIntervalSince(program.start))
         hud.setTitle(program.title, subtitle: channel.name)
+        // Behind live (the archive), what's on next says nothing about what's playing.
+        let atLive = now.timeIntervalSince(playhead) < 60
+        hud.setHeadline(atLive ? LiveLineup.headline(channel) : (program.title, channel.name))
         hud.update(position: at.timeIntervalSince(program.start), duration: length, paused: isPaused)
         hud.setLive(airedFraction: now.timeIntervalSince(program.start) / length,
                     behind: max(0, now.timeIntervalSince(playhead)))

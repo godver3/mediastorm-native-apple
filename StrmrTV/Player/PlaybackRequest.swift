@@ -178,6 +178,15 @@ struct PlaybackRequest {
 
     var displaySubtitle: String? { episode?.name }
 
+    /// The transport's headline: "Title (year)", then "S01E02 - Episode" for an episode.
+    var headlineTitle: String { title.year.map { "\(title.name) (\($0))" } ?? title.name }
+
+    var headlineSubtitle: String? {
+        guard let episode else { return nil }
+        guard let name = episode.name, !name.isEmpty else { return episode.code }
+        return "\(episode.code) - \(name)"
+    }
+
     /// The Info panel's description: the episode's overview, else the title's.
     var infoDescription: String? {
         if let overview = episode?.overview, !overview.isEmpty { return overview }

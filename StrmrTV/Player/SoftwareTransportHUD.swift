@@ -30,6 +30,7 @@ final class SoftwareTransportHUD: UIView {
     private let preview = ScrubPreviewView()
     /// The time of day, top right; fades with the bar (Settings › Appearance › Show Clock).
     private let clockLabel = PlayerClockLabel()
+    private let headline = TransportHeadline()
     private var fraction: CGFloat = 0
     private var previewFraction: CGFloat = 0
     private var hideWork: DispatchWorkItem?
@@ -58,6 +59,7 @@ final class SoftwareTransportHUD: UIView {
     init(title: String, subtitle: String? = nil) {
         info = TransportInfoPanel(title: title, subtitle: subtitle)
         super.init(frame: .zero)
+        headline.set(title: title, subtitle: subtitle)
         scrim.colors = [UIColor.clear.cgColor, UIColor.black.withAlphaComponent(0.65).cgColor]
         scrim.locations = [0.45, 1]
         chrome.layer.addSublayer(scrim)
@@ -96,7 +98,7 @@ final class SoftwareTransportHUD: UIView {
 
         info.alpha = 0
         preview.alpha = 0
-        for view in [track, elapsed, remainingLabel, livePill, buttonRow, info, clockLabel] as [UIView] {
+        for view in [track, elapsed, remainingLabel, livePill, buttonRow, info, headline, clockLabel] as [UIView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             chrome.addSubview(view)
         }
@@ -122,6 +124,9 @@ final class SoftwareTransportHUD: UIView {
             info.leadingAnchor.constraint(equalTo: track.leadingAnchor),
             info.bottomAnchor.constraint(equalTo: track.topAnchor, constant: -36),
             info.widthAnchor.constraint(lessThanOrEqualToConstant: 1300),
+            headline.leadingAnchor.constraint(equalTo: track.leadingAnchor),
+            headline.bottomAnchor.constraint(equalTo: track.topAnchor, constant: -36),
+            headline.trailingAnchor.constraint(lessThanOrEqualTo: buttonRow.leadingAnchor, constant: -40),
             clockLabel.topAnchor.constraint(equalTo: chrome.topAnchor, constant: PlayerClock.top),
             clockLabel.trailingAnchor.constraint(equalTo: track.trailingAnchor),
         ])
@@ -194,6 +199,11 @@ final class SoftwareTransportHUD: UIView {
 
     func setTitle(_ title: String, subtitle: String?) { info.setTitle(title, subtitle: subtitle) }
 
+    /// The headline above the bar, when it should read differently from the Info card.
+    func setHeadline(_ title: String, subtitle: String?) { headline.set(title: title, subtitle: subtitle) }
+
+    func setHeadline(_ text: (String, String?)) { setHeadline(text.0, subtitle: text.1) }
+
     func setDetails(_ text: String?) { info.setDetails(text) }
 
     func setDescription(_ text: String?) { info.setDescription(text) }
@@ -214,6 +224,7 @@ final class SoftwareTransportHUD: UIView {
         UIView.animate(withDuration: 0.25) {
             self.info.alpha = visible ? 1 : 0
             self.buttonRow.alpha = visible ? 0 : 1
+            self.headline.alpha = visible ? 0 : 1
         }
         flash()
     }
@@ -410,6 +421,7 @@ final class SoftwareTransportHUD: UIView {
         releaseRow()
         info.alpha = 0
         buttonRow.alpha = 1
+        headline.alpha = 1
         placeAction(barShowing: false)
         UIView.animate(withDuration: 0.4) {
             self.chrome.alpha = 0

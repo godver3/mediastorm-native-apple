@@ -150,6 +150,7 @@ final class PlayerViewController: EnginePlayerViewController {
         observeItemSwaps()
         setInfoPanel(title: request.displayTitle, subtitle: request.displaySubtitle,
                      description: request.infoDescription, artworkURL: request.infoArtworkURL)
+        transportHUD?.setHeadline(request.headlineTitle, subtitle: request.headlineSubtitle)
         installStreamInfo(file: currentSource.releaseName, source: currentSource.origin)
         #if os(iOS)
         installMobileControls()

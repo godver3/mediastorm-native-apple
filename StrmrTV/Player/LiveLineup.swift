@@ -37,4 +37,17 @@ struct LiveLineup {
         let upNext = String(localized: "Up next · \(next.start.formatted(date: .omitted, time: .shortened))  \(next.title)")
         return [upNext, program?.description].compactMap { $0 }.joined(separator: "\n\n")
     }
+
+    /// "Up next 21:00 Title" for the transport's headline; nil without guide data.
+    static func upNext(_ channel: LiveChannel) -> String? {
+        guard let next = active?.next(channel) else { return nil }
+        return String(localized: "Up next \(next.start.formatted(date: .omitted, time: .shortened)) \(next.title)")
+    }
+
+    /// The transport's headline at the live edge: what's on (else the channel), then the
+    /// channel and what's on next.
+    static func headline(_ channel: LiveChannel) -> (String, String?) {
+        guard let now = active?.current(channel) else { return (channel.name, upNext(channel)) }
+        return (now.title, [channel.name, upNext(channel)].compactMap { $0 }.joined(separator: " · "))
+    }
 }
