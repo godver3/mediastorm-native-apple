@@ -28,4 +28,13 @@ struct LiveLineup {
         store.needNowNext(next)
         return (next, store.current(next))
     }
+
+    /// The info panel's description on a live channel: the programme's, then what's on after it.
+    static func infoDescription(_ channel: LiveChannel, program: EPGProgram?) -> String? {
+        guard let store = active else { return program?.description }
+        store.needNowNext(channel)
+        guard let next = store.next(channel) else { return program?.description }
+        let upNext = String(localized: "Up next · \(next.start.formatted(date: .omitted, time: .shortened))  \(next.title)")
+        return [upNext, program?.description].compactMap { $0 }.joined(separator: "\n\n")
+    }
 }

@@ -152,7 +152,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         telemetry.onDistress = { [weak self] in self?.noteHLSProofDistress($0) }
         telemetry.start()
         setInfoPanel(title: program?.title ?? channel.name, subtitle: program == nil ? nil : channel.name,
-                     description: program?.description)
+                     description: LiveLineup.infoDescription(channel, program: program))
         installStreamInfo(file: nil, source: StreamSource.joined([String(localized: "Live TV"), channel.name]))
     }
 

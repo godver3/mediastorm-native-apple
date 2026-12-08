@@ -118,7 +118,7 @@ extension LivePlayerViewController {
         // archive's length into its edge (the bar read half an hour behind at the live edge).
         engine.stop()
         setInfoPanel(title: program?.title ?? channel.name, subtitle: program == nil ? nil : channel.name,
-                     description: program?.description)
+                     description: LiveLineup.infoDescription(channel, program: program))
         tune()
     }
 

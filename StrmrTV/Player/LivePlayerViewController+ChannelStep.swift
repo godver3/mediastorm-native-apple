@@ -61,7 +61,7 @@ extension LivePlayerViewController {
         mobileControls.transport.setTitle(next.name, subtitle: airing?.title)
         #endif
         setInfoPanel(title: airing?.title ?? next.name, subtitle: airing == nil ? nil : next.name,
-                     description: airing?.description)
+                     description: LiveLineup.infoDescription(next, program: airing))
         installStreamInfo(file: nil, source: StreamSource.joined([String(localized: "Live TV"), next.name]))
         engine.stop()
         startCatchupSchedule()

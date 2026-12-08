@@ -131,9 +131,7 @@ struct LiveChannelDrawer: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Now playing").font(.caption2.weight(.semibold)).foregroundStyle(Color.appAccent).textCase(.uppercase)
                 Text(playing.name).font(.callout.weight(.semibold)).lineLimit(1)
-                if let now = store.current(playing) {
-                    Text(now.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
+                nowNextLines(playing)
             }
         }
         .padding(.horizontal, 20)
@@ -141,17 +139,37 @@ struct LiveChannelDrawer: View {
         .onAppear { store.needNowNext(playing) }
     }
 
+    /// What's on now (start, title, time left over a thin progress bar) and what's on next.
+    @ViewBuilder private func nowNextLines(_ channel: LiveChannel) -> some View {
+        let date = Date()
+        if let now = store.current(channel) {
+            HStack(spacing: 10) {
+                Text("\(now.start.formatted(date: .omitted, time: .shortened))  \(now.title)")
+                    .font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                let length = now.stop.timeIntervalSince(now.start)
+                if length > 0 {
+                    let done = min(max(date.timeIntervalSince(now.start) / length, 0), 1)
+                    Capsule().fill(Color.white.opacity(0.2)).frame(width: 60, height: 4)
+                        .overlay(alignment: .leading) { Capsule().fill(Color.appAccent).frame(width: 60 * done, height: 4) }
+                    Text("\(max(Int(now.stop.timeIntervalSince(date) / 60), 0))m")
+                        .font(.caption2).foregroundStyle(.white.opacity(0.55)).fixedSize()
+                }
+            }
+        }
+        if let next = store.next(channel) {
+            Text("\(next.start.formatted(date: .omitted, time: .shortened))  Next: \(next.title)")
+                .font(.caption2).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+        }
+    }
+
     private func channelRow(_ channel: LiveChannel) -> some View {
-        let now = store.current(channel)
-        return Button { onPick(channel) } label: {
+        Button { onPick(channel) } label: {
             HStack(spacing: 20) {
                 ChannelLogo(channel: channel, size: CGSize(width: 96, height: 54), font: .caption, namesChannel: false)
                     .frame(width: 96, height: 54)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(channel.name).font(.callout.weight(.semibold)).lineLimit(1)
-                    if let now {
-                        Text(now.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
+                    nowNextLines(channel)
                 }
                 Spacer(minLength: 8)
                 if channel.id == playingID {
