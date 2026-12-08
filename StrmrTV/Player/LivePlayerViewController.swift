@@ -2,6 +2,11 @@ import AetherEngine
 import AVKit
 import UIKit
 
+extension Notification.Name {
+    /// A live player was closed, back to the guide or grid under it.
+    static let livePlayerClosed = Notification.Name("strmr.livePlayerClosed")
+}
+
 /// Opens a live channel over whatever is on screen.
 @MainActor
 enum LivePlayback {
@@ -161,6 +166,12 @@ final class LivePlayerViewController: EnginePlayerViewController {
         guard loadTask == nil, !didFinish else { return }
         matchContent = view.window?.displayCriteriaMatchingEnabled ?? false
         if adopted != nil { finishAdoption() } else { tune() }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // The guide underneath moves its window back to now (`LiveGuideView.snapToNow`).
+        if isBeingDismissed { NotificationCenter.default.post(name: .livePlayerClosed, object: nil) }
     }
 
     // MARK: Tuning

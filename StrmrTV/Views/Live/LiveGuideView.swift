@@ -15,6 +15,10 @@ struct LiveGuideView: View {
     @State private var windowStart = LiveStore.halfHour(Date())
     @FocusState private var focus: GuideCellID?
     @State private var width: CGFloat = 0
+    @Environment(\.scenePhase) private var scenePhase
+    /// A player closed while the guide had no focus: snap once focus is back on its cell
+    /// (snapping first re-keys that cell, and tvOS then drops focus to the tab bar).
+    @State private var snapOnFocus = false
     /// Rows on screen, kept out of view state so scrolling doesn't redraw the guide.
     @State private var onScreen = OnScreen()
     #if os(tvOS)
@@ -120,6 +124,17 @@ struct LiveGuideView: View {
             .liveContentFocus($focus, request: $request, memory: $store.focusMemory, match: match, onExit: onExit)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Back on the guide (opened, the app reopened, a channel closed): the window starts at now again.
+        .onAppear(perform: snapToNow)
+        .onChange(of: scenePhase) { _, phase in if phase == .active { snapToNow() } }
+        .onReceive(NotificationCenter.default.publisher(for: .livePlayerClosed)) { _ in
+            if focus == nil { snapOnFocus = true } else { snapToNow() }
+        }
+        .onChange(of: focus) { _, new in
+            guard new != nil, snapOnFocus else { return }
+            snapOnFocus = false
+            snapToNow()
+        }
         .onChange(of: windowStart) {
             for channel in channels where onScreen.ids.contains(channel.id) {
                 store.needSchedule(channel, from: windowStart, to: windowEnd)
@@ -192,6 +207,26 @@ struct LiveGuideView: View {
         let next = cells(for: channel).first { $0.start <= target && target < $0.end }
         if let next, next.id != id {
             Task { @MainActor in focus = next.id }
+        }
+    }
+
+    /// Moves the window to the current half hour, keeping focus on the same programme when it
+    /// is still in the window, else on the channel's programme airing now (`match`).
+    private func snapToNow() {
+        let start = LiveStore.halfHour(Date())
+        guard windowStart != start else { return }
+        windowStart = start
+        // A focused cell whose time is still in the window keeps its id (`cells(for:)`);
+        // re-keying it would drop focus to the tab bar. Only one left behind moves.
+        if let id = focus {
+            guard let channel = store.visibleChannels.first(where: { $0.id == id.channel }) else { return }
+            let row = cells(for: channel)
+            if row.contains(where: { $0.id == id || ($0.start <= id.start && id.start < $0.end) }) { return }
+            let time = Date()
+            guard let target = row.first(where: { $0.start <= time && time < $0.end })?.id else { return }
+            focus = target
+        } else if let held = store.focusMemory as? GuideCellID, let target = match(held) {
+            store.focusMemory = target
         }
     }
 
@@ -294,7 +329,8 @@ private struct GuideRow: View {
                                        replayable: cell.program.map { $0.stop <= now } == true
                                            && channel.canReplay(cell.program, now: now))
                     }
-                    .buttonStyle(GuideCellStyle(isAiring: cell.program?.isAiring(at: now) == true))
+                    .buttonStyle(GuideCellStyle(isAiring: cell.program?.isAiring(at: now) == true,
+                                                 isCurrent: focus.wrappedValue == cell.id))
                     .frame(width: max(cell.end.timeIntervalSince(cell.start) * scale - Self.gap, 20),
                            height: LiveGuideView.rowHeight)
                     .focused(focus, equals: cell.id)
@@ -356,17 +392,22 @@ private struct GuideCellLabel: View {
 
 /// A flat guide cell that turns white under focus, with the airing programme a shade lighter.
 /// No focus lift: a wide cell scaled up spills into the channel column.
+/// `isCurrent` (the guide's own focus state) also lights the cell: after the UIKit player is
+/// dismissed, the `isFocused` environment can stay false while focus keeps moving.
 private struct GuideCellStyle: ButtonStyle {
     let isAiring: Bool
+    let isCurrent: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        CellBody(configuration: configuration, isAiring: isAiring)
+        CellBody(configuration: configuration, isAiring: isAiring, isCurrent: isCurrent)
     }
 
     private struct CellBody: View {
         let configuration: Configuration
         let isAiring: Bool
-        @Environment(\.isFocused) private var isFocused
+        let isCurrent: Bool
+        @Environment(\.isFocused) private var envFocused
+        private var isFocused: Bool { envFocused || isCurrent }
 
         var body: some View {
             configuration.label
