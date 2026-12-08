@@ -52,6 +52,8 @@ class EnginePlayerViewController: AVPlayerViewController {
     var seekHoldTimer: Timer?
     var swipeScrub: UIPanGestureRecognizer?
     var swipeScrubCarry: Double = 0
+    /// Per swipe: nil until it travels far enough to judge, then whether it scrubs.
+    var swipeScrubEngaged: Bool?
     #endif
 
     /// Moves the transport's pending seek by `delta` seconds (a press, a held press's repeat, a

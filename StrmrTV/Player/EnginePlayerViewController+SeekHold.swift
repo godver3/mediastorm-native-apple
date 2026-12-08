@@ -79,14 +79,30 @@ extension EnginePlayerViewController {
         guard ownsTransport, presentedViewController == nil, let hud = transportHUD,
               hud.superview != nil, !hud.wantsFocus, !hud.isInfoShowing else {
             swipeScrubCarry = 0
+            swipeScrubEngaged = false
             return
         }
         switch pan.state {
         case .began:
             swipeScrubCarry = 0
-            pan.setTranslation(.zero, in: view)
+            // As AVKit: a swipe only scrubs a bar that is already up; touching wakes it.
+            swipeScrubEngaged = hud.isShowing ? nil : false
+            if !hud.isShowing { hud.flash() }
         case .changed:
             let width = max(view.bounds.width, 1)
+            if swipeScrubEngaged == nil {
+                // Resting or grabbing the remote drifts a little, and an up/down swipe drifts
+                // sideways: only a deliberate, mostly horizontal swipe scrubs.
+                let total = pan.translation(in: view)
+                if abs(total.y) > width * 0.08, abs(total.y) > abs(total.x) {
+                    swipeScrubEngaged = false
+                } else if abs(total.x) > width * 0.12, abs(total.x) > 2 * abs(total.y) {
+                    swipeScrubEngaged = true
+                    pan.setTranslation(.zero, in: view)
+                }
+                return
+            }
+            guard swipeScrubEngaged == true else { return }
             swipeScrubCarry += pan.translation(in: view).x / width * swipeScrubSpan
             pan.setTranslation(.zero, in: view)
             // Whole seconds only, so tiny finger drift doesn't keep the seek from committing.
@@ -97,6 +113,7 @@ extension EnginePlayerViewController {
             hud.flash()
         default:
             swipeScrubCarry = 0
+            swipeScrubEngaged = nil
         }
     }
 }
