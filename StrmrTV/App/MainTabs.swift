@@ -29,7 +29,7 @@ struct MainTabs: View {
     }
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: tabSelection) {
             Tab(homeTabTitle, systemImage: "house", value: .home) {
                 homeStack(view: homeTabView, path: $homePath, viewChoices: homeViewChoices)
             }
@@ -84,6 +84,23 @@ struct MainTabs: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Describe what you're in the mood for.")
+        }
+    }
+
+    /// The selected tab. Choosing the tab that's already selected (Home in the side menu
+    /// over a details page) takes that tab back to its root, as on the top bar.
+    private var tabSelection: Binding<MainTab> {
+        Binding(get: { tab }, set: { new in
+            if new == tab { popToRoot(new) }
+            tab = new
+        })
+    }
+
+    private func popToRoot(_ item: MainTab) {
+        switch item {
+        case .home: if !homePath.isEmpty { homePath = NavigationPath() }
+        case let .homeView(view): if viewPaths[view]?.isEmpty == false { viewPaths[view] = NavigationPath() }
+        default: break
         }
     }
 
