@@ -71,6 +71,7 @@ struct PosterCard: View {
             }
             .buttonStyle(PosterFocusStyle(isFocused: isFocused))
             .focused($isFocused)
+            .feedsAmbientArt(target.backdropURL, focused: isFocused)
             .contextMenu { TitleActionsMenu(target: target, onRemoveFromList: onRemoveFromList) }
             .accessibilityLabel(target.name)
 

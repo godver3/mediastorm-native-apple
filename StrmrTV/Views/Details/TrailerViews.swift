@@ -37,14 +37,18 @@ struct TrailerBackdropVideo: View {
 /// edge. Hidden while the trailer plays immersive, so it isn't left darkening the video.
 struct DetailsBackdropShade: View {
     let hidden: Bool
+    @ObservedObject private var background = PageBackgroundStore.shared
 
     var body: some View {
+        // Toward the bottom: the page colour, part see-through with Background Blur on so
+        // the blurred art shows under the rows as it does on other pages.
+        let page = background.color, end = background.blur ? 0.72 : 1
         ZStack {
             LinearGradient(stops: [
                 .init(color: .clear, location: 0),
-                .init(color: .black.opacity(0.35), location: 0.45),
-                .init(color: .black.opacity(0.9), location: 0.8),
-                .init(color: .black, location: 1),
+                .init(color: page.opacity(0.35), location: 0.45),
+                .init(color: page.opacity(0.9 * end), location: 0.8),
+                .init(color: page.opacity(end), location: 1),
             ], startPoint: .top, endPoint: .bottom)
             LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.2), .clear],
                            startPoint: .leading, endPoint: .trailing)

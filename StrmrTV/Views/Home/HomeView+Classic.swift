@@ -67,10 +67,16 @@ extension HomeView {
                 LinearGradient(stops: [
                     .init(color: .black.opacity(0.05), location: 0),
                     .init(color: .black.opacity(0.55), location: rowsTop),
-                    .init(color: .black.opacity(0.95), location: rowsTop + 0.3),
-                    .init(color: .black, location: 1),
+                    .init(color: .black.opacity(0.7), location: rowsTop + 0.3),
                 ], startPoint: .top, endPoint: .bottom)
             )
+            // Below that the art fades out onto the page background (its colour, or the
+            // same art blurred), so the rows sit on the chosen background.
+            .mask(LinearGradient(stops: [
+                .init(color: .black, location: 0),
+                .init(color: .black, location: rowsTop),
+                .init(color: .clear, location: min(1, rowsTop + 0.3)),
+            ], startPoint: .top, endPoint: .bottom))
             .overlay(
                 LinearGradient(colors: [.black.opacity(0.75), .clear], startPoint: .leading, endPoint: .center)
             )

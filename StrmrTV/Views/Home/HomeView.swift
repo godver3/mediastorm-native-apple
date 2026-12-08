@@ -161,6 +161,8 @@ struct HomeView: View {
         Group {
             if style.isClassic { classicPage } else { stackedPage }
         }
+        // The page background's art follows the focused card.
+        .onChange(of: hero?.backdropURL) { _, url in AmbientArt.shared.show(url) }
         // Floats over the hero, so turning it on moves nothing.
         .overlay(alignment: .top) {
             if let viewChoices, layout.viewSwitcher {

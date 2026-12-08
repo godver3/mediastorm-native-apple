@@ -104,6 +104,7 @@ struct SettingsView: View {
             }
 
             Section("Appearance") {
+                PageBackgroundRows()
                 ChoiceRow(title: "Show Clock", selection: $clock.override,
                           defaultValue: clock.server ?? true, choices: [
                     .init(value: true, name: String(localized: "On")),

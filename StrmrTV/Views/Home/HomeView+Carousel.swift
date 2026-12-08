@@ -38,7 +38,6 @@ extension HomeView {
         let info = style.focusedInfo && shelf != nil
         let up = shelf != nil && carouselShown
         return ZStack(alignment: .topLeading) {
-            Color.black.ignoresSafeArea()
             // The focused card's backdrop, which the carousel's crossfades to with the info on.
             if info { heroBackdrop.opacity(up ? 0 : 1) }
             if let shelf {

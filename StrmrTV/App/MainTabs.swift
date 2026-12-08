@@ -44,6 +44,7 @@ struct MainTabs: View {
                 NavigationStack { SettingsView() }.pinsSideMenu()
             }
         }
+        .background { PageBackground() }
         .modifier(MenuStyleModifier(style: menuStyle.style))
         .modifier(HomeViewTabs(tabs: self))
         .environmentObject(watchlist)

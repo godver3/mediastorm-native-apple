@@ -16,13 +16,19 @@ struct Backdrop: View {
     /// Shows a blurred copy, rendered once per image. A live `.blur` over the full screen
     /// redrew on every frame the rows scrolled over it, which made the details page lag.
     var blurred = false
+    /// Under the art and while none has loaded; nil for the page colour.
+    var base: Color?
+    /// Whether a loaded image becomes the page background's ambient art.
+    var feedsAmbient = true
+
+    @ObservedObject private var background = PageBackgroundStore.shared
 
     @State private var image: UIImage?
     /// The blurred copy and the image it was made from.
     @State private var blurredCopy: (source: UIImage, image: UIImage)?
 
     var body: some View {
-        Color.black
+        (base ?? background.color)
             .overlay {
                 if let image {
                     Image(uiImage: image)
@@ -68,6 +74,7 @@ struct Backdrop: View {
                                                      scale: ImagePipeline.scale),
               !Task.isCancelled else { return }
         withAnimation(.easeInOut(duration: fade)) { image = loaded }
+        if feedsAmbient { AmbientArt.shared.show(url) }
     }
 
     /// Blurs the current image the first time it is wanted; kept until the image changes.
