@@ -76,7 +76,7 @@ extension EnginePlayerViewController {
 
     @objc private func handleSwipeScrub(_ pan: UIPanGestureRecognizer) {
         // The focus engine owns swipes while a row button or the panel is up, or a page is over us.
-        guard ownsTransport, presentedViewController == nil, let hud = transportHUD,
+        guard ownsTransport, allowsSwipeScrub, presentedViewController == nil, let hud = transportHUD,
               hud.superview != nil, !hud.wantsFocus, !hud.isInfoShowing else {
             swipeScrubCarry = 0
             swipeScrubEngaged = false

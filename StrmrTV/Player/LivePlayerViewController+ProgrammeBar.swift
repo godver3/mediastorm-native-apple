@@ -11,6 +11,8 @@ final class LiveProgrammeScrub {
     var lastPress = Date.distantPast
     var presses = 0
     var ticker: Timer?
+    /// Channel keys on: the Seek button handed the bar Left / Right (`+ChannelKeys`).
+    var seeking = false
 
     init(channel: LiveChannel) {
         hud = SoftwareTransportHUD(title: channel.name)
@@ -35,7 +37,7 @@ extension LivePlayerViewController {
     /// Fixed by the channel the player opened on: channel up / down keeps the controls in place
     /// (a step onto a channel without catch-up keeps the bar, which then shows it live only).
     var usesProgrammeBar: Bool { openedWithCatchup || usesSoftwareLiveBar }
-    private var hasCatchupBar: Bool { channel.catchupWindow != nil }
+    var hasCatchupBar: Bool { channel.catchupWindow != nil }
     private var usesSoftwareLiveBar: Bool {
         #if os(tvOS)
         !hasCatchupBar
@@ -43,7 +45,7 @@ extension LivePlayerViewController {
         false
         #endif
     }
-    private var hud: SoftwareTransportHUD { scrub.hud }
+    var hud: SoftwareTransportHUD { scrub.hud }
 
     /// Idempotent: called at load and again whenever the software surface mounts.
     func installProgrammeBar() {
@@ -133,7 +135,7 @@ extension LivePlayerViewController {
             [weak self] _ in self?.programmeGoLive()
         }
         let leading: [UIMenuElement] = hasCatchupBar ? [startOver, goLive] : (timeshifting ? [goLive] : [])
-        hud.setMenus(channelStepItems + leading + transportBarCustomMenuItems)
+        hud.setMenus(channelStepItems + channelKeysSeekItems + leading + transportBarCustomMenuItems)
         #endif
     }
 
@@ -143,6 +145,7 @@ extension LivePlayerViewController {
     /// the focus engine moves along it and Select runs a button; only what leaves it lands here.
     func handleProgrammeBarPress(_ presses: Set<UIPress>) -> Bool {
         guard usesProgrammeBar, presentedViewController == nil, let press = presses.first?.type else { return false }
+        if let handled = handleChannelKeysPress(press) { return handled }
         switch press {
         case .playPause:
             if pausable { engine.togglePlayPause() }
@@ -217,7 +220,7 @@ extension LivePlayerViewController {
         hud.hidePreview()
     }
 
-    private func commitScrub() {
+    func commitScrub() {
         guard let target = scrub.target else { return }
         cancelScrub()
         seekProgramme(to: target)

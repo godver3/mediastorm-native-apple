@@ -8,6 +8,7 @@ struct SettingsView: View {
     @ObservedObject private var credits = CreditsDetectionSettingsStore.shared
     @ObservedObject private var logos = LogoSettingsStore.shared
     @ObservedObject private var clock = ClockSettingsStore.shared
+    @ObservedObject private var channelKeys = LiveChannelKeysStore.shared
     @State private var status: ConnectionStatus = .checking
     @State private var route: IrohRoute = .detecting
     @State private var confirmSignOut = false
@@ -130,6 +131,13 @@ struct SettingsView: View {
                 MatchContentRow()
                 TrackSettingsRows()
                 AtmosSettingsRows()
+                ChoiceRow(title: "Up/Down Changes Channel",
+                          selection: Binding { channelKeys.enabled } set: { channelKeys.enabled = $0 ?? false },
+                          defaultValue: nil, choices: [
+                              .init(value: true, name: String(localized: "On")),
+                              .init(value: false, name: String(localized: "Off")),
+                          ])
+                    .accessibilityHint(Text("On live TV, Up and Down change channel while the controls are hidden"))
                 LiveHLSResetRow()
             }
 

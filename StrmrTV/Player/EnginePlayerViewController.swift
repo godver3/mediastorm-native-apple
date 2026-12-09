@@ -162,6 +162,9 @@ class EnginePlayerViewController: AVPlayerViewController {
 
     /// Whether the app's HUD has something Menu should close (the Skip capsule, the row, the
     /// Info card, then the bar) before the player, as AVKit's bar does.
+    /// Whether a swipe on the touch surface may scrub (live with channel keys turns it off).
+    @objc dynamic var allowsSwipeScrub: Bool { true }
+
     @objc dynamic var softwareHUDHasOpenLayer: Bool {
         guard ownsTransport, let hud = transportHUD, hud.superview != nil else { return false }
         return hud.isActionFocused || hud.rowFocused || hud.isInfoShowing || hud.isShowing
