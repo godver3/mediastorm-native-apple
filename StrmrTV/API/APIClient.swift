@@ -33,6 +33,8 @@ final class APIClient: ObservableObject {
     var profileUnlocks = ProfileUnlockStore()
 
     private var refreshTask: Task<RefreshOutcome, Never>?
+    /// The profile's "hide watched" display setting, by profile ID (see `hidesWatchedLists`).
+    var hideWatchedByProfile: [String: Bool] = [:]
 
     /// API calls get their own connections: every one goes to one host (the server, or the
     /// iroh proxy), and the shared session's 6 per host would queue Continue Watching

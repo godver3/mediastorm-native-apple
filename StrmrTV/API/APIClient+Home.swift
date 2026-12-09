@@ -4,6 +4,19 @@ import Foundation
 /// manifest that says when it went stale, and the calendar and dashboard feeds behind
 /// the rows that aren't `display-list` lists.
 extension APIClient {
+    /// Whether the active profile hides watched titles from lists (everywhere but the
+    /// watchlist and search). Cached from the last settings read; read once if unknown.
+    func hidesWatchedLists() async -> Bool {
+        if let known = hideWatchedByProfile[profileID] { return known }
+        struct Display: Decodable { let hideWatched: Bool? }
+        struct Settings: Decodable { let display: Display? }
+        let settings: Settings? = try? await send("GET", "\(profilePath)/settings", timeout: 10)
+        guard let settings else { return false }
+        let hide = settings.display?.hideWatched ?? false
+        hideWatchedByProfile[profileID] = hide
+        return hide
+    }
+
     /// The profile's Home as `view` (a Home view ID; `all` for Home itself) lays it out:
     /// the view's resolved layout (`HomeViews.resolve`) and the profile's view definitions.
     func homeSettings(view: String = HomeViews.all) async throws -> HomeSettings {
@@ -27,6 +40,7 @@ extension APIClient {
         async let device: Device? = try? await send("GET", "/api/clients/\(Self.segment(Config.clientID))/settings",
                                                     query: ["userId": profileID], promptOnLock: false, timeout: 10)
         let settings: Settings = try await send("GET", "\(profilePath)/settings")
+        hideWatchedByProfile[profileID] = settings.display?.hideWatched ?? false
         let metadata = await server?.metadata
         let serverHome = await server?.homeShelves
         let deviceFocusModel = await device?.homeShelfFocusModel

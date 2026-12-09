@@ -54,6 +54,10 @@ extension APIClient {
         if case let .library(library) = list {
             return try await libraryPage(library, options: options, limit: limit, offset: offset)
         }
+        var extra = extra
+        if list != .watchlist, extra["hideWatched"] == nil, await hidesWatchedLists() {
+            extra["hideWatched"] = "true"
+        }
         let serviceLists = list.serviceLists(part: options.part).count
         if serviceLists > 1 {
             return try await mergedServicePage(list, options: options, sources: serviceLists, limit: limit, offset: offset, extra: extra)
