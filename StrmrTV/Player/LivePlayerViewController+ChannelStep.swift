@@ -11,6 +11,8 @@ extension LivePlayerViewController {
     /// so captions appearing later never move them, and focus stays on them across steps.
     var channelStepItems: [UIMenuElement] {
         guard LiveLineup.active?.visibleChannels.isEmpty == false else { return [] }
+        // Up/Down Changes Channel: the remote's Up / Down are the channel buttons.
+        if channelKeysOn { return channelDrawerItems }
         return [
             UIAction(title: String(localized: "Channel −"), image: UIImage(systemName: "chevron.down")) {
                 [weak self] _ in self?.stepChannel(by: -1)

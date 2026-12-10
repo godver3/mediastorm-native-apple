@@ -1,10 +1,9 @@
 import UIKit
 
 /// Settings › Playback › Up/Down Changes Channel (`LiveChannelKeysStore`). With it on, Up / Down
-/// step the channel whenever the row and the Info card are closed, so a run of taps zaps even
-/// while a fresh tune flashes the bar (the cover shows each channel; `+ChannelStep` tunes the
-/// one the run ends on). The bar then has one row to work with: Select or Left / Right open it on
-/// the row, Down from the row opens Info, and the seek bar is reached only through the row's Seek
+/// step the channel whether or not the bar is up (the Info card aside), and the row drops its
+/// Channel − / + buttons (the cover shows each channel; `+ChannelStep` tunes the one a run of
+/// taps ends on). Select or Left / Right open the bar on the row, and the seek bar is reached only through the row's Seek
 /// button, after which Left / Right scrub as usual and Up goes back to the row.
 extension LivePlayerViewController {
     var channelKeysOn: Bool {
@@ -47,13 +46,8 @@ extension LivePlayerViewController {
         case .upArrow, .downArrow:
             if hud.isInfoShowing {
                 hud.focusRow() // closes the card
-            } else if hud.rowFocused {
-                if press == .downArrow {
-                    hud.releaseRow()
-                    hud.setInfo(visible: true)
-                    hud.flash()
-                }
             } else {
+                // The row up or not: Up / Down are the channel keys (Info is the row's button).
                 stepChannel(by: press == .upArrow ? 1 : -1)
             }
             return true
