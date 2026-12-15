@@ -88,6 +88,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
 
     lazy var cover = LiveLoadingCover(channel: channel, program: program)
     private lazy var telemetry = LivePlaybackTelemetry(engine: engine, log: log)
+    private lazy var outageResync = LiveOutageResync(engine: engine, log: log)
 
     // Captions.
     var subtitleTracks: [TrackInfo] = []
@@ -156,6 +157,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         bindEngine()
         telemetry.onDistress = { [weak self] in self?.noteHLSProofDistress($0) }
         telemetry.start()
+        outageResync.start()
         setInfoPanel(title: program?.title ?? channel.name, subtitle: program == nil ? nil : channel.name,
                      description: LiveLineup.infoDescription(channel, program: program))
         installStreamInfo(file: nil, source: StreamSource.joined([String(localized: "Live TV"), channel.name]))
@@ -186,6 +188,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         hlsProofTimer?.invalidate()
         directStartTimer?.invalidate()
         retuneRecoveryTimer?.invalidate()
+        outageResync.reset()
         cover.isHidden = false
         // The new session starts with no subtitle; the pick is re-applied once it is offered.
         activeSubtitle = nil
@@ -465,6 +468,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         retuneRecoveryTimer?.invalidate()
         cancellables.removeAll()
         telemetry.stop()
+        outageResync.stop()
         #if os(iOS)
         mobileChromeTracker.stop()
         #endif
