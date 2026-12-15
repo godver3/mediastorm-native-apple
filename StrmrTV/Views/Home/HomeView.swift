@@ -92,8 +92,9 @@ struct HomeView: View {
     }
 
     func rowHeight(forShelf id: String) -> CGFloat {
+        // A peeking row's title also needs the caption gap, as stacked rows do.
         Self.rowHeight(cardHeight: cardHeight(forShelf: id), captions: layout.effectiveCardText == .below,
-                       stacked: rowsStacked)
+                       stacked: rowsStacked || style.peekNextRow)
     }
 
     /// The tallest row on the page.

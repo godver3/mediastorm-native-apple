@@ -17,7 +17,8 @@ extension HomeView {
     func rowsPage(size: HeroSize, carousel: Bool) -> some View {
         // A one-screen scroll view that never scrolls: the tab bar's focus hand-off
         // needs a scroll view at the top of the content, but nothing may move.
-        ScrollView(.vertical) {
+        let peek = size.oneShelf ? nextRowPeek(carousel: carousel) : 0
+        return ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: size == .off ? 0 : 36) {
                 if size.oneShelf { Spacer(minLength: 0) }
                 if size != .off {
@@ -31,9 +32,10 @@ extension HomeView {
                     rows(size: size, carousel: carousel)
                 }
                 // With hero text: exactly the shown row's height, so that shelf sits on the
-                // bottom edge and the row under it never shows, whatever the text's height.
+                // bottom edge and the row under it never shows, whatever the text's height;
+                // with Peek Next Row, plus the top of the row under it (`nextRowPeek`).
                 // Without (Off): every bit of height left, so more rows show.
-                .frame(height: size.oneShelf ? rowHeight : nil, alignment: .top)
+                .frame(height: size.oneShelf ? rowHeight + peek : nil, alignment: .top)
                 .frame(maxHeight: size.oneShelf ? nil : .infinity, alignment: .top)
             }
             // One shelf to a screen swaps rows by fading the page out and back (see `rows`).
@@ -45,9 +47,27 @@ extension HomeView {
         .scrollDisabled(true)
         .scrollClipDisabled()
         // Without hero text the rows run to the screen's bottom edge, as a
-        // scrolling list does, so the row below shows more of itself.
-        .ignoresSafeArea(.container, edges: size.oneShelf ? [] : .bottom)
+        // scrolling list does, so the row below shows more of itself; so does a peeking row.
+        .ignoresSafeArea(.container, edges: size.oneShelf && peek == 0 ? [] : .bottom)
     }
+
+    /// Peek Next Row under hero text: the top half of the row below the shown one, running
+    /// to the screen's bottom edge; 0 with the setting off, on the last row, and on a Top
+    /// Carousel's controls (where `carouselPeek` shows the first row instead).
+    func nextRowPeek(carousel: Bool) -> CGFloat {
+        guard style.peekNextRow, !(carousel && carouselShown) else { return 0 }
+        let slots = store.slots.filter { $0.id != carouselSource.id }
+        let shown = shownRow ?? heroFocus?.shelf
+        let index = slots.firstIndex(where: { $0.id == shown }) ?? 0
+        guard slots.indices.contains(index + 1) else { return 0 }
+        // Never so far that the hero text rises under the tab bar.
+        let room = UIScreen.main.bounds.height - Self.peekTabBarClearance
+            - HeroInfo.height(size: heroSize, textScale: layout.heroTextSize.scale) - 36 - rowHeight
+        return min((rowHeight(forShelf: slots[index + 1].id) / 2).rounded(), max(0, room))
+    }
+
+    /// The tab bar's foot from the screen's top, with a little room under it.
+    static let peekTabBarClearance: CGFloat = 130
 
     /// The focused card's backdrop (or a streaming service's framed logo), darkened where
     /// the rows begin and behind the text. Classic's, and Focused Title Info's under a carousel.

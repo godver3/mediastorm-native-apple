@@ -78,6 +78,11 @@ struct HeroInfo: View {
         }
     }
 
+    /// The block's fixed height at `size` and `textScale`.
+    static func height(size: HeroSize, textScale: CGFloat) -> CGFloat {
+        HeroInfo(hero: nil, size: size, textScale: textScale).metrics.height * textScale
+    }
+
     var body: some View {
         let m = metrics
         // The block sits in a fixed-height frame anchored at the bottom, so the rows never
