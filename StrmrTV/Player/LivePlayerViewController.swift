@@ -89,6 +89,11 @@ final class LivePlayerViewController: EnginePlayerViewController {
     lazy var cover = LiveLoadingCover(channel: channel, program: program)
     private lazy var telemetry = LivePlaybackTelemetry(engine: engine, log: log)
     private lazy var outageResync = LiveOutageResync(engine: engine, log: log)
+    private lazy var watchReporter = LiveWatchReporter { [weak self] in
+        guard let self, !self.didFinish else { return nil }
+        if case .playing = self.engine.state { return (self.channel, true) }
+        return (self.channel, false)
+    }
 
     // Captions.
     var subtitleTracks: [TrackInfo] = []
@@ -168,10 +173,12 @@ final class LivePlayerViewController: EnginePlayerViewController {
         guard loadTask == nil, !didFinish else { return }
         matchContent = view.window?.displayCriteriaMatchingEnabled ?? false
         if adopted != nil { finishAdoption() } else { tune() }
+        watchReporter.start()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        if isBeingDismissed { watchReporter.stop() }
         // The guide underneath moves its window back to now (`LiveGuideView.snapToNow`).
         if isBeingDismissed { NotificationCenter.default.post(name: .livePlayerClosed, object: nil) }
     }
@@ -457,6 +464,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
 
     override func finish() {
         guard !didFinish else { return }
+        watchReporter.stop()
         didFinish = true
         loadTask?.cancel()
         failoverTask?.cancel()
