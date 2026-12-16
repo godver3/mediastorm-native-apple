@@ -19,6 +19,8 @@ struct LiveGuideView: View {
     /// A player closed while the guide had no focus: snap once focus is back on its cell
     /// (snapping first re-keys that cell, and tvOS then drops focus to the tab bar).
     @State private var snapOnFocus = false
+    /// The cell focus moves to back from the player (`refocus(on:)`).
+    @State private var refocusTarget: GuideCellID?
     /// Rows on screen, kept out of view state so scrolling doesn't redraw the guide.
     @State private var onScreen = OnScreen()
     #if os(tvOS)
@@ -127,10 +129,14 @@ struct LiveGuideView: View {
         // Back on the guide (opened, the app reopened, a channel closed): the window starts at now again.
         .onAppear(perform: snapToNow)
         .onChange(of: scenePhase) { _, phase in if phase == .active { snapToNow() } }
-        .onReceive(NotificationCenter.default.publisher(for: .livePlayerClosed)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .livePlayerClosed)) { note in
             if focus == nil { snapOnFocus = true } else { snapToNow() }
+            if let closed = note.object as? LiveChannel { refocus(on: closed) }
         }
         .onChange(of: focus) { _, new in
+            if let target = refocusTarget, let new {
+                if new == target { refocusTarget = nil } else { focus = target; return }
+            }
             guard new != nil, snapOnFocus else { return }
             snapOnFocus = false
             snapToNow()
@@ -212,6 +218,22 @@ struct LiveGuideView: View {
 
     /// Moves the window to the current half hour, keeping focus on the same programme when it
     /// is still in the window, else on the channel's programme airing now (`match`).
+    /// Back from the player on another channel than the focused one (it stepped channels):
+    /// focus moves to that channel's programme airing now.
+    private func refocus(on closed: LiveChannel) {
+        let current = focus ?? (store.focusMemory as? GuideCellID)
+        guard current?.channel != closed.id,
+              let channel = store.visibleChannels.first(where: { $0.id == closed.id }) else { return }
+        let time = Date()
+        let row = cells(for: channel)
+        guard let target = (row.first { $0.start <= time && time < $0.end } ?? row.first)?.id else { return }
+        store.focusMemory = target
+        // The dismissal hands focus back to the cell that opened the player after this runs:
+        // move it once that lands.
+        refocusTarget = target
+        if focus != nil { focus = target }
+    }
+
     private func snapToNow() {
         let start = LiveStore.halfHour(Date())
         guard windowStart != start else { return }

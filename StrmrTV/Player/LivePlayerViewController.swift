@@ -179,8 +179,9 @@ final class LivePlayerViewController: EnginePlayerViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         if isBeingDismissed { watchReporter.stop() }
-        // The guide underneath moves its window back to now (`LiveGuideView.snapToNow`).
-        if isBeingDismissed { NotificationCenter.default.post(name: .livePlayerClosed, object: nil) }
+        // The guide underneath moves its window back to now (`LiveGuideView.snapToNow`) and its
+        // focus to the channel this closed on (channel up / down may have moved off the opened one).
+        if isBeingDismissed { NotificationCenter.default.post(name: .livePlayerClosed, object: channel) }
     }
 
     // MARK: Tuning

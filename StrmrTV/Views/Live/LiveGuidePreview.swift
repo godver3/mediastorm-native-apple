@@ -116,6 +116,14 @@ final class LiveGuidePreview: ObservableObject {
         return tuned
     }
 
+    /// The full-screen player stepped to `next`: back in the guide, that channel plays in the panel
+    /// (when the player can't hand its stream back) rather than the one that went full screen.
+    func playerMoved(to next: LiveChannel) {
+        guard paused, reopen != nil else { return }
+        reopen = next
+        wanted = next
+    }
+
     /// The player closed on `back`, still playing: the preview carries on with it when it is the
     /// focused channel. False when the guide wants something else; the player stops it then.
     func takeBack(_ back: LivePreviewTune) -> Bool {

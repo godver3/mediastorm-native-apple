@@ -51,6 +51,9 @@ extension LivePlayerViewController {
         catchupPrograms = []
         channel = next
         program = airing
+        #if os(tvOS)
+        LiveGuidePreview.active?.playerMoved(to: next)
+        #endif
         retuneCount = 0
         lastTune = nil
         hlsMode = .asConfigured
