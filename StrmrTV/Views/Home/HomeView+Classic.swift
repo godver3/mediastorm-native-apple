@@ -52,14 +52,16 @@ extension HomeView {
     }
 
     /// Peek Next Row under hero text: the top half of the row below the shown one, running
-    /// to the screen's bottom edge; 0 with the setting off, on the last row, and on a Top
+    /// to the screen's bottom edge; 0 with the setting off, on the last row (or when only
+    /// failed rows, which focus never reaches, follow it), and on a Top
     /// Carousel's controls (where `carouselPeek` shows the first row instead).
     func nextRowPeek(carousel: Bool) -> CGFloat {
         guard style.peekNextRow, !(carousel && carouselShown) else { return 0 }
         let slots = store.slots.filter { $0.id != carouselSource.id }
         let shown = shownRow ?? heroFocus?.shelf
         let index = slots.firstIndex(where: { $0.id == shown }) ?? 0
-        guard slots.indices.contains(index + 1) else { return 0 }
+        // Rows after this one that focus can reach; failed rows would only ever show half.
+        guard slots.dropFirst(index + 1).contains(where: { if case .failed = $0 { false } else { true } }) else { return 0 }
         // Never so far that the hero text rises under the tab bar.
         let room = UIScreen.main.bounds.height - Self.peekTabBarClearance
             - HeroInfo.height(size: heroSize, textScale: layout.heroTextSize.scale) - 36 - rowHeight
