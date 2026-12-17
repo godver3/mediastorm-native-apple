@@ -133,8 +133,8 @@ struct HomeLayoutSettingsView: View {
                     Text("Open Home to list its rows.").foregroundStyle(.secondary)
                 } else {
                     ChoiceRow(title: "Carousel Row", selection: $style.carouselRow,
-                              defaultValue: style.serverRow(in: layout.shelves.map(\.id)),
-                              choices: layout.shelves.map { .init(value: $0.id, name: $0.title) })
+                              defaultValue: style.serverRow(choices: layout.carouselChoices.map(\.id), shown: layout.shelves.map(\.id)),
+                              choices: layout.carouselChoices.map { .init(value: $0.id, name: $0.title) })
                 }
                 OverridePicker("Peek Next Row", selection: $style.peekNextRowOverride, options: [true, false],
                                profileValue: style.serverPeekNextRow) { $0 ? "On" : "Off" }

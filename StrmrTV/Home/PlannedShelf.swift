@@ -14,7 +14,11 @@ struct PlannedShelf: Identifiable, Sendable {
 
     /// The enabled shelves in order, minus those a kids profile doesn't get. A curated kids profile gets a row per
     /// allowed list instead of the open-ended ones (trending, Top 10, streaming services).
-    static func plan(_ settings: HomeSettings, profile: Profile?) -> [PlannedShelf] {
+    /// `carouselRow`, the Top Carousel's chosen row, is planned even when it is off as a shelf:
+    /// the carousel shows it without its row (see `HomeStore.carouselOnlySlot`).
+    /// `includeDisabled` plans every shelf the profile could show (the carousel's choices).
+    static func plan(_ settings: HomeSettings, profile: Profile?, carouselRow: String? = nil,
+                     includeDisabled: Bool = false) -> [PlannedShelf] {
         let isKids = profile?.isKidsProfile == true
         let curated = profile?.isKidsCurated == true
         var all = Self.applyTopShelf(Self.withWatchTogether(settings.shelves), settings: settings, promote: !curated)
@@ -29,7 +33,7 @@ struct PlannedShelf: Identifiable, Sendable {
         let forced = Set<String>()
         #endif
         return all.compactMap { config in
-            guard config.enabled == true || forced.contains(config.id), seen.insert(config.id).inserted,
+            guard config.enabled == true || includeDisabled || forced.contains(config.id) || config.id == carouselRow, seen.insert(config.id).inserted,
                   !(isKids && config.id == "watch-something"),
                   let source = HomeSource(config, all: all, settings: settings) else { return nil }
             let limit = config.limit ?? 0

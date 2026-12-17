@@ -150,9 +150,10 @@ final class HomeStyleStore: ObservableObject {
         HomeCarouselSource.defaultRows.first(where: shelves.contains) ?? shelves.first
     }
 
-    /// The row Default names in Settings: the profile's, else the default row.
-    func serverRow(in shelves: [String]) -> String? {
-        profile.carouselRow.flatMap { shelves.contains($0) ? $0 : nil } ?? Self.defaultRow(in: shelves)
+    /// The row Default names in Settings: the profile's (any row the carousel can take, `choices`),
+    /// else the default row among the rows Home shows (`shown`).
+    func serverRow(choices: [String], shown: [String]) -> String? {
+        profile.carouselRow.flatMap { choices.contains($0) ? $0 : nil } ?? Self.defaultRow(in: shown)
     }
 }
 

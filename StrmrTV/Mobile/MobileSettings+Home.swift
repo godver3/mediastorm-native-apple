@@ -19,8 +19,8 @@ struct MobileHomeRowsSettingsView: View {
                                      defaultValue: style.serverTopCarousel, choices: MobileChoices.onOff)
                 if style.topCarousel, !layout.shelves.isEmpty {
                     MobileOverridePicker("Carousel Row", selection: $style.carouselRow,
-                                         defaultValue: style.serverRow(in: layout.shelves.map(\.id)),
-                                         choices: layout.shelves.map { .init(value: $0.id, name: $0.title) })
+                                         defaultValue: style.serverRow(choices: layout.carouselChoices.map(\.id), shown: layout.shelves.map(\.id)),
+                                         choices: layout.carouselChoices.map { .init(value: $0.id, name: $0.title) })
                 }
             } header: {
                 Text("Top of Home")

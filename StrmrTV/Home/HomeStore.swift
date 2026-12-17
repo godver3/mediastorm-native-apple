@@ -20,6 +20,15 @@ final class HomeStore: ObservableObject {
     /// What Home lays out: the rows with cards and, between them, placeholders for rows
     /// still loading or that failed.
     @Published private(set) var slots: [HomeSlot] = []
+    /// The Top Carousel's chosen row when it is off as a shelf: loaded for the carousel
+    /// alone, never among the rows (so the carousel doesn't fall back to, and take, another row).
+    @Published private(set) var carouselOnlySlot: HomeSlot?
+    /// The rows the Top Carousel picks its row from.
+    var carouselSlots: [HomeSlot] { slots + (carouselOnlySlot.map { [$0] } ?? []) }
+    /// The id of `carouselOnlySlot`'s row, and the carousel choice the plan was made for.
+    private var carouselOnlyID: String?
+    private var plannedCarouselRow: String?
+    private var carouselChanges: AnyCancellable?
     @Published private(set) var isLoading = true
     @Published private(set) var loadError: String?
     /// Where focus was on the page when it last left the screen (see `HomeFocusMemory`).
@@ -89,6 +98,15 @@ final class HomeStore: ObservableObject {
         hiddenChanges = HomeLayoutStore.shared.$hiddenShelves.dropFirst().removeDuplicates().map { _ in () }
             .merge(with: ShelfOrderStore.shared.$order.dropFirst().removeDuplicates().map { _ in () })
             .sink { [weak self] _ in Task { @MainActor in self?.publish() } }
+        // A newly chosen carousel row (or the carousel turned on or off) may need a row off as
+        // a shelf loaded, or no longer loaded.
+        carouselChanges = HomeStyleStore.shared.objectWillChange
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.settings != nil, Self.carouselRow != self.plannedCarouselRow else { return }
+                    await self.load()
+                }
+            }
         // Rows ask for unwatched episode counts only while the badge shows
         // (`APIClient.countsPaths`). On a first launch Home's rows go out before the profile's
         // badge list arrives, so the count badges would be missing until the next reload
@@ -135,7 +153,10 @@ final class HomeStore: ObservableObject {
         self.revision = await revision
         guard generation == loadGeneration else { return }
         self.settings = settings
-        plan = PlannedShelf.plan(settings, profile: AppSession.shared.profile)
+        let carouselRow = Self.carouselRow
+        plannedCarouselRow = carouselRow
+        plan = PlannedShelf.plan(settings, profile: AppSession.shared.profile, carouselRow: carouselRow)
+        carouselOnlyID = settings.shelves.contains { $0.id == carouselRow && $0.enabled != true } ? carouselRow : nil
         HomeViewsStore.shared.update(settings.views)
         activate()
         let skipped = settings.shelves.filter { config in config.enabled == true && !plan.contains { $0.id == config.id } }
@@ -149,9 +170,14 @@ final class HomeStore: ObservableObject {
     /// the Home view on screen).
     func activate() {
         guard let settings else { return }
-        HomeLayoutStore.shared.update(profile: settings.layout, shelves: plan.filter { $0.id != HomeShelf.promotedTopTenID }.map {
-            ShelfLayoutInfo(id: $0.id, title: $0.config.title, landscapeByDefault: ShelfStyle.isLandscapeByDefault($0.config))
-        })
+        func info(_ shelf: PlannedShelf) -> ShelfLayoutInfo {
+            ShelfLayoutInfo(id: shelf.id, title: shelf.config.title, landscapeByDefault: ShelfStyle.isLandscapeByDefault(shelf.config))
+        }
+        let all = PlannedShelf.plan(settings, profile: AppSession.shared.profile, includeDisabled: true)
+        HomeLayoutStore.shared.update(
+            profile: settings.layout,
+            shelves: plan.filter { $0.id != HomeShelf.promotedTopTenID && $0.id != carouselOnlyID }.map(info),
+            carouselChoices: all.filter { $0.id != HomeShelf.promotedTopTenID }.map(info))
     }
 
     /// Reloads only when the server's home manifest changed (on returning to Home,
@@ -372,20 +398,30 @@ final class HomeStore: ObservableObject {
     /// The planned rows minus those hidden in Settings › Home Layout, in this device's order.
     private var visiblePlan: [PlannedShelf] {
         let layout = HomeLayoutStore.shared
-        return ShelfOrderStore.shared.ordered(plan.filter { !layout.isHidden($0.id) }, id: \.id)
+        return ShelfOrderStore.shared.ordered(plan.filter { !layout.isHidden($0.id) && $0.id != carouselOnlyID }, id: \.id)
+    }
+
+    /// The Top Carousel's chosen row while the carousel is on, for planning.
+    private static var carouselRow: String? {
+        let style = HomeStyleStore.shared
+        return style.topCarousel ? style.effectiveCarouselRow : nil
     }
 
     private func publish() {
         let visible = visiblePlan
         let next = visible.compactMap { shown($0.id) }.filter { !$0.cards.isEmpty }
         if next != shelves { shelves = next }
-        let nextSlots = visible.compactMap { shelf -> HomeSlot? in
-            if let row = shown(shelf.id) { return row.cards.isEmpty ? nil : .shelf(row) }
-            if loading.contains(shelf.id) { return .loading(id: shelf.id, title: shelf.config.title) }
-            if failed.contains(shelf.id) { return .failed(id: shelf.id, title: shelf.config.title) }
-            return nil
-        }
+        let nextSlots = visible.compactMap(slot)
         if nextSlots != slots { slots = nextSlots }
+        let carouselOnly = plan.first { $0.id == carouselOnlyID }.flatMap(slot)
+        if carouselOnly != carouselOnlySlot { carouselOnlySlot = carouselOnly }
+    }
+
+    private func slot(_ shelf: PlannedShelf) -> HomeSlot? {
+        if let row = shown(shelf.id) { return row.cards.isEmpty ? nil : .shelf(row) }
+        if loading.contains(shelf.id) { return .loading(id: shelf.id, title: shelf.config.title) }
+        if failed.contains(shelf.id) { return .failed(id: shelf.id, title: shelf.config.title) }
+        return nil
     }
 
     /// A row as Home shows it: Watch Something drops its Search card while the Search

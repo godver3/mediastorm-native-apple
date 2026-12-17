@@ -333,6 +333,9 @@ final class HomeLayoutStore: ObservableObject {
 
     /// The rows the profile shows, as Home last loaded them.
     @Published private(set) var shelves: [ShelfLayoutInfo] = []
+    /// Every row the Top Carousel can take, shelves turned off included (it loads its row
+    /// for itself).
+    @Published private(set) var carouselChoices: [ShelfLayoutInfo] = []
     private var landscapeByDefault: Set<String> = []
 
     /// A row's default style: landscape where the Expo app draws landscape, else posters
@@ -366,8 +369,9 @@ final class HomeLayoutStore: ObservableObject {
     }
 
     /// Called by Home after loading the profile's settings and planning its rows.
-    func update(profile: ProfileHomeLayout, shelves: [ShelfLayoutInfo]) {
+    func update(profile: ProfileHomeLayout, shelves: [ShelfLayoutInfo], carouselChoices: [ShelfLayoutInfo]) {
         if profile != self.profile { self.profile = profile }
+        if carouselChoices != self.carouselChoices { self.carouselChoices = carouselChoices }
         if shelves != self.shelves {
             self.shelves = shelves
             landscapeByDefault = Set(shelves.filter(\.landscapeByDefault).map(\.id))
