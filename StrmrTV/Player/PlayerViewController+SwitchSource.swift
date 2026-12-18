@@ -70,21 +70,13 @@ extension PlayerViewController {
         dismiss(animated: true) { PlaybackCoordinator.shared.play(next, source: result, carry: carry) }
     }
 
-    /// The active audio language and subtitle (Off, or an embedded track's language).
+    /// The active audio language and subtitle (an embedded track's language, or Off when the
+    /// viewer turned them off; `TrackCarry.subtitle`).
     func currentTrackCarry() -> TrackCarry {
         let audio = engine.audioTracks.first { $0.id == engine.activeAudioTrackIndex }?.language
-        let subtitle: TrackCarry.Subtitle
-        if let active = activeSubtitle {
-            subtitle = engine.subtitleTracks.first { $0.id == active }?.language
-                .map { .language($0, forced: engine.subtitleTracks.first { $0.id == active }?.isForced ?? false) } ?? .unchanged
-        } else if engine.audioTracks.isEmpty && engine.subtitleTracks.isEmpty {
-            // The source never opened (no tracks loaded), so Off isn't a choice the viewer
-            // made: leave the new source's own subtitle pick.
-            subtitle = .unchanged
-        } else {
-            subtitle = .off
-        }
-        return TrackCarry(audioLanguage: audio, subtitle: subtitle)
+        let subtitles = engine.subtitleTracks.map(TrackCarry.Track.init)
+        return TrackCarry(audioLanguage: audio, subtitle: TrackCarry.subtitle(activeID: activeSubtitle, in: subtitles,
+                                                                               pickedByViewer: userPickedSubtitle))
     }
 
     /// After a switch: picks the carried languages from the new source's tracks. True when it
@@ -93,7 +85,7 @@ extension PlayerViewController {
         guard let carry = trackCarry else { return false }
         let audioTracks = engine.audioTracks.filter { !$0.isExternal }.map(TrackCarry.Track.init)
         let subtitleTracks = OnlineSubtitles.containerTracks(engine.subtitleTracks).map(TrackCarry.Track.init)
-        if let pick = carry.subtitleTrackID(in: subtitleTracks) {
+        if let pick = carry.subtitleTrackID(in: subtitleTracks, preferring: tracks.subtitleTrackID(in: engine.subtitleTracks)) {
             userPickedSubtitle = true
             activeSubtitle = pick
             tracks.subtitlePickedByHand = true

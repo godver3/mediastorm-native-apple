@@ -77,4 +77,26 @@ final class SourceSwitchTests: XCTestCase {
         XCTAssertNil(TrackCarry(audioLanguage: nil, subtitle: .language("spa", forced: false)).subtitleTrackID(in: tracks))
         XCTAssertNil(TrackCarry(audioLanguage: nil, subtitle: .unchanged).subtitleTrackID(in: tracks))
     }
+
+    func testCarrySubtitlePrefersTheNewSourcesOwnPickInThatLanguage() {
+        let tracks = [TrackCarry.Track(id: 3, language: "eng"), TrackCarry.Track(id: 4, language: "eng"),
+                      TrackCarry.Track(id: 5, language: "eng", isForced: true), TrackCarry.Track(id: 6, language: "fre")]
+        let english = TrackCarry(audioLanguage: nil, subtitle: .language("en", forced: false))
+        XCTAssertEqual(english.subtitleTrackID(in: tracks, preferring: 4), .some(4), "the server's SDH / full choice")
+        XCTAssertEqual(english.subtitleTrackID(in: tracks, preferring: 5), .some(3), "not a forced track for full subtitles")
+        XCTAssertEqual(english.subtitleTrackID(in: tracks, preferring: 6), .some(3), "not another language")
+        XCTAssertEqual(english.subtitleTrackID(in: tracks, preferring: nil), .some(3))
+    }
+
+    func testCarryOffOnlyWhenTheViewerTurnedSubtitlesOff() {
+        let tracks = [TrackCarry.Track(id: 3, language: "eng"), TrackCarry.Track(id: 5, language: "eng", isForced: true)]
+        // No subtitle on screen because the server picked none, or the switch (a migration) came
+        // before its pick was applied: the new source picks by the profile, not Off.
+        XCTAssertEqual(TrackCarry.subtitle(activeID: nil, in: tracks, pickedByViewer: false), .unchanged)
+        XCTAssertEqual(TrackCarry.subtitle(activeID: nil, in: [], pickedByViewer: false), .unchanged)
+        XCTAssertEqual(TrackCarry.subtitle(activeID: nil, in: tracks, pickedByViewer: true), .off)
+        XCTAssertEqual(TrackCarry.subtitle(activeID: 3, in: tracks, pickedByViewer: false), .language("eng", forced: false))
+        XCTAssertEqual(TrackCarry.subtitle(activeID: 5, in: tracks, pickedByViewer: true), .language("eng", forced: true))
+        XCTAssertEqual(TrackCarry.subtitle(activeID: -2, in: tracks, pickedByViewer: true), .unchanged)
+    }
 }

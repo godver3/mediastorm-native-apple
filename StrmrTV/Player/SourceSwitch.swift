@@ -134,14 +134,28 @@ struct TrackCarry: Equatable {
         return (same.first { !$0.isCommentary } ?? same.first)?.id
     }
 
-    /// The subtitle to select: `.some(nil)` is Off, nil leaves the new source's own pick.
-    func subtitleTrackID(in tracks: [Track]) -> Int?? {
+    /// What a switch carries for the subtitles: the active embedded track's language, and Off
+    /// only when the viewer turned them off. Off from the server's own pick (nothing matched the
+    /// profile, or the switch came before the pick was applied) is not carried: the new source
+    /// picks by the same preferences. An online subtitle (`activeID` not embedded) isn't either.
+    static func subtitle(activeID: Int?, in tracks: [Track], pickedByViewer: Bool) -> Subtitle {
+        guard let activeID else { return pickedByViewer ? .off : .unchanged }
+        guard let track = tracks.first(where: { $0.id == activeID }), let language = track.language else { return .unchanged }
+        return .language(language, forced: track.isForced)
+    }
+
+    /// The subtitle to select: `.some(nil)` is Off, nil leaves the new source's own pick. For a
+    /// language, the new source's own pick (`server`, the profile's SDH / full choice) wins
+    /// when it is a track in that language.
+    func subtitleTrackID(in tracks: [Track], preferring server: Int? = nil) -> Int?? {
         switch subtitle {
         case .off: return .some(nil)
         case .unchanged: return nil
         case let .language(language, forced):
             let same = tracks.filter { TrackPreferences.sameLanguage($0.language, language) }.sorted { $0.id < $1.id }
-            guard let pick = same.first(where: { $0.isForced == forced }) ?? same.first else { return nil }
+            let kind = same.filter { $0.isForced == forced }
+            if let server, (kind.isEmpty ? same : kind).contains(where: { $0.id == server }) { return .some(server) }
+            guard let pick = kind.first ?? same.first else { return nil }
             return .some(pick.id)
         }
     }
