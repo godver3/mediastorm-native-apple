@@ -147,6 +147,10 @@ extension HomeView {
                             .frame(height: rowHeight(forShelf: slot.id), alignment: .top)
                             .id(slot.id)
                         }
+                        // Without hero text the rows run on to the screen's bottom edge, and the
+                        // last row, which can't scroll to the top, stops at the column's end: leave
+                        // the bottom safe area under it, or a TV that overscans cuts its captions off.
+                        if size == .off { Color.clear.frame(height: Self.bottomSafeRoom) }
                     }
                 }, carousel: carousel, size: size)
                 .scrollDisabled(true)
@@ -201,6 +205,9 @@ extension HomeView {
             withAnimation(.easeOut(duration: Self.rowFadeIn)) { rowFade = 1 }
         }
     }
+
+    /// The bottom safe area, kept under the last row where the rows run on to the screen's edge.
+    static let bottomSafeRoom: CGFloat = 60
 
     static let rowFadeOut = 0.12
     static let rowFadeIn = 0.2
