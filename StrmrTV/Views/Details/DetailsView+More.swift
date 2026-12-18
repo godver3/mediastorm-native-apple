@@ -19,6 +19,7 @@ extension DetailsView {
     var moreMenu: some View {
         Menu {
             movedActions
+            shuffleItems
             let setAside = titles.setAsideItem(target) != nil
             if titles.inContinueWatching(target) {
                 if !setAside {
@@ -57,6 +58,30 @@ extension DetailsView {
             Label("More Options", systemImage: "ellipsis").labelStyle(.iconOnly)
         }
         .focused($focus, equals: .action(.more))
+    }
+
+    /// Shuffle Show and Shuffle <the shown season> (series only), as on the phone page and Expo.
+    @ViewBuilder
+    var shuffleItems: some View {
+        if !target.isMovie, !seasons.isEmpty {
+            Section {
+                Button { shuffle(season: nil) } label: { Label("Shuffle Show", systemImage: "shuffle") }
+                if let season = currentSeason {
+                    Button { shuffle(season: season) } label: {
+                        Label("Shuffle \(WatchStateSeasons.name(season))", systemImage: "shuffle")
+                    }
+                }
+            }
+        }
+    }
+
+    /// A random aired episode of the show or one season; the rest, shuffled, follow it.
+    func shuffle(season: Season?) {
+        let order = DetailsRequest.shuffledEpisodes(season: season, in: seasons)
+        guard let first = order.first else { return }
+        var request = request(first, from: nil)
+        request.following = order.dropFirst().map(DetailsRequest.episodeInfo)
+        playback.play(request, picks: nil)
     }
 
     /// The row's actions set to More, in row order, each labelled with its current state.

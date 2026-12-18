@@ -309,11 +309,10 @@ final class MobileDetailsModel: ObservableObject {
     /// Shuffle (the Expo More menu): a random aired episode of the show or of one season,
     /// with the rest of them, shuffled, as what Next Episode plays.
     func shuffle(season: Season?) {
-        let pool = (season.map { [$0] } ?? seasons.filter { $0.number > 0 }).flatMap(\.episodes)
-            .filter { ReleaseBadge.forEpisode(airDate: $0.airedDate) == nil }
-        guard let first = pool.randomElement() else { return }
+        let order = DetailsRequest.shuffledEpisodes(season: season, in: seasons)
+        guard let first = order.first else { return }
         var request = request(first, from: nil)
-        request.following = pool.filter { $0.id != first.id }.shuffled().map(DetailsRequest.episodeInfo)
+        request.following = order.dropFirst().map(DetailsRequest.episodeInfo)
         playback.play(request, picks: nil)
     }
 

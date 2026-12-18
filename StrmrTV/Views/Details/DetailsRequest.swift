@@ -25,6 +25,14 @@ enum DetailsRequest {
                                     imageURL: ep.image?.url, overview: ep.overview, numbering: ep.numbering)
     }
 
+    /// Shuffle (the Expo More menu): the aired episodes of one season, or of every regular
+    /// season, in random order. The first is played; the rest are what Next Episode plays.
+    static func shuffledEpisodes(season: Season?, in seasons: [Season]) -> [Episode] {
+        (season.map { [$0] } ?? seasons.filter { $0.number > 0 }).flatMap(\.episodes)
+            .filter { ReleaseBadge.forEpisode(airDate: $0.airedDate) == nil }
+            .shuffled()
+    }
+
     /// Regular-season episodes after `episode` that have aired, for Next Episode at the credits.
     static func airedEpisodes(after episode: Episode, in seasons: [Season]) -> [PlaybackRequest.EpisodeInfo] {
         let regular = seasons.filter { $0.number > 0 }.sorted { $0.number < $1.number }.flatMap(\.episodes)
