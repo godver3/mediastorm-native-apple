@@ -34,6 +34,10 @@ struct BrowseGridView: View {
     @State private var newName = ""
     @State private var confirmingDelete = false
     @State private var actionError: String?
+    /// The page has shown cards: only then may the empty message take focus (the last
+    /// title was removed here). A list that opens empty (an empty Watchlist tab) must
+    /// leave focus on the tab bar, else moving through the tabs gets pulled down into it.
+    @State private var hadEntries = false
 
     var body: some View {
         GridPage(title: title, gridWidth: $gridWidth) {
@@ -74,12 +78,13 @@ struct BrowseGridView: View {
                 GridMessage(text: filtered
                             ? String(localized: "No titles match these filters.")
                             : String(localized: "Nothing in this list yet."),
-                            holdsFocus: !filtered)
+                            holdsFocus: !filtered && hadEntries)
             } else {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 100)
             }
         }
         // Runs on appear and again from the first page whenever the sort or a filter changes.
+        .onChange(of: entries.isEmpty) { _, empty in if !empty { hadEntries = true } }
         .task(id: ReloadKey(options: options, revision: store.revision)) { await reload() }
         // Titles added to or removed from this list (from any Add to List sheet): update in place.
         .onChange(of: customID.flatMap { store.itemRevisions[$0] }) { Task { await refreshInPlace() } }
