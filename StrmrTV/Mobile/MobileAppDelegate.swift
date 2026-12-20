@@ -4,7 +4,7 @@ import UIKit
 
 /// App-level iOS hooks. Orientation follows the Expo app: a phone stays portrait everywhere
 /// except in a player (the engine player keeps the viewer's landscape / portrait / follow-device
-/// pick, other AVKit players such as trailers turn with the device); an iPad turns freely.
+/// pick; trailers keep the Trailer Orientation pick); an iPad turns freely.
 final class MobileAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
@@ -12,10 +12,16 @@ final class MobileAppDelegate: NSObject, UIApplicationDelegate {
         var controller = window?.rootViewController?.presentedViewController
         while let current = controller {
             if current is EnginePlayerViewController { return EnginePlayerViewController.playerOrientations }
-            if current is AVPlayerViewController { return .allButUpsideDown }
+            // A trailer's AVPlayerViewController sits inside a SwiftUI fullScreenCover's
+            // hosting controller, so look through the presented controller's children too.
+            if Self.containsAVPlayer(current) { return PhonePlayerOrientation.trailerChoice.mask }
             controller = current.presentedViewController
         }
         return .portrait
+    }
+
+    private static func containsAVPlayer(_ controller: UIViewController) -> Bool {
+        controller is AVPlayerViewController || controller.children.contains(where: containsAVPlayer)
     }
 
     /// The download manager re-attaches to its background session and moves the queue on as it

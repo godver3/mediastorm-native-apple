@@ -71,6 +71,10 @@ struct TrailerPlayerView: UIViewControllerRepresentable {
         controller.player = player
         context.coordinator.observe(player.currentItem, onFinish: onFinish)
         player.play()
+        #if os(iOS)
+        // Turn to the Trailer Orientation pick once the cover is on screen (a phone).
+        DispatchQueue.main.async { Self.applyOrientation(PhonePlayerOrientation.trailerGeometryRequest) }
+        #endif
         return controller
     }
 
@@ -78,7 +82,23 @@ struct TrailerPlayerView: UIViewControllerRepresentable {
 
     static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: Coordinator) {
         controller.player?.pause()
+        #if os(iOS)
+        DispatchQueue.main.async { Self.applyOrientation(.portrait) }
+        #endif
     }
+
+    #if os(iOS)
+    @MainActor private static func applyOrientation(_ mask: UIInterfaceOrientationMask?) {
+        guard UIDevice.current.userInterfaceIdiom == .phone,
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        var controller = scene.windows.first?.rootViewController
+        while let current = controller {
+            current.setNeedsUpdateOfSupportedInterfaceOrientations()
+            controller = current.presentedViewController
+        }
+        if let mask { scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in } }
+    }
+    #endif
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 

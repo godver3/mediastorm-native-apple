@@ -11,6 +11,7 @@ struct MobilePlaybackSettingsView: View {
     @ObservedObject private var backgroundAudio = BackgroundAudioSettingsStore.shared
     @ObservedObject private var credits = CreditsDetectionSettingsStore.shared
     @AppStorage(PhonePlayerOrientation.defaultsKey) private var orientation: PhonePlayerOrientation = .landscape
+    @AppStorage(PhonePlayerOrientation.trailerDefaultsKey) private var trailerOrientation: PhonePlayerOrientation = .device
 
     private static let languages: [ChoiceRow<String>.Choice] = SubtitleSearchModel.options.map {
         .init(value: $0.settingCode, name: Locale.current.localizedString(forLanguageCode: $0.code) ?? $0.name)
@@ -83,8 +84,10 @@ struct MobilePlaybackSettingsView: View {
                 Section {
                     MobileOverridePicker("Player Orientation", selection: $orientation,
                                          choices: PhonePlayerOrientation.allCases.map { .init(value: $0, name: $0.title) })
+                    MobileOverridePicker("Trailer Orientation", selection: $trailerOrientation,
+                                         choices: PhonePlayerOrientation.allCases.map { .init(value: $0, name: $0.title) })
                 } footer: {
-                    Text("Follow Device Rotation starts the player the way the phone is held and turns with it.")
+                    Text("Follow Device Rotation starts the player or trailer the way the phone is held and turns with it.")
                 }
             }
 

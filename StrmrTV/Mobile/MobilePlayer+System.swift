@@ -96,6 +96,27 @@ enum PhonePlayerOrientation: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Trailers' own pick (Settings › Playback › Trailer Orientation): follows the device until
+    /// the viewer picks another.
+    static let trailerDefaultsKey = "StrmrTrailerOrientation"
+
+    static var trailerChoice: PhonePlayerOrientation {
+        UserDefaults.standard.string(forKey: trailerDefaultsKey).flatMap(PhonePlayerOrientation.init) ?? .device
+    }
+
+    /// What a trailer asks the scene for as it opens: the locked orientation, or the way the
+    /// phone is held now (nil when flat: the scene turns once the phone is tilted).
+    static var trailerGeometryRequest: UIInterfaceOrientationMask? {
+        let choice = trailerChoice
+        guard choice == .device else { return choice.mask }
+        switch UIDevice.current.orientation {
+        case .portrait: return .portrait
+        case .landscapeLeft: return .landscapeRight
+        case .landscapeRight: return .landscapeLeft
+        default: return nil
+        }
+    }
+
     var mask: UIInterfaceOrientationMask {
         switch self {
         case .landscape: .landscape
