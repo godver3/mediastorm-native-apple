@@ -67,7 +67,7 @@ extension MobileDetailsView {
             }
         }
         if !model.cast.isEmpty, !model.isKids {
-            relatedRow(String(localized: "Cast")) {
+            relatedRow(String(localized: "cast.people", defaultValue: "Cast")) {
                 ForEach(model.cast, id: \.id) { MobileCastTile(member: $0, opens: true) }
             }
         }

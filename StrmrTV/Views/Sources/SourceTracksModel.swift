@@ -180,7 +180,7 @@ enum TrackLabels {
         case "subrip", "srt": "SRT"
         case "ass", "ssa": "ASS"
         case "webvtt": "WebVTT"
-        case "mov_text": "Text"
+        case "mov_text": String(localized: "Text")
         case "hdmv_pgs_subtitle", "pgssub": "PGS"
         case "dvd_subtitle", "dvdsub": "VobSub"
         case "dvb_subtitle", "dvbsub": "DVB"

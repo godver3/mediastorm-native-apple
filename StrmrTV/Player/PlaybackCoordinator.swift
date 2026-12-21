@@ -12,7 +12,7 @@ final class PlaybackCoordinator: ObservableObject {
     /// The request being resolved; drives the loading art. Stays set until the player is on
     /// screen, so the art hands straight over to it.
     @Published private(set) var resolving: PlaybackRequest?
-    @Published private(set) var resolvingStage = "Starting…"
+    @Published private(set) var resolvingStage = String(localized: "Starting…")
     /// The release being tried, when the server names one.
     @Published private(set) var resolvingDetail: String?
     @Published var errorMessage: String?
@@ -43,7 +43,7 @@ final class PlaybackCoordinator: ObservableObject {
             engine.deactivatesAudioSessionOnStop = true
             return engine
         } catch {
-            errorMessage = "Player engine failed to start: \(error.localizedDescription)"
+            errorMessage = String(localized: "Player engine failed to start: \(error.localizedDescription)")
             return nil
         }
     }()
@@ -64,7 +64,7 @@ final class PlaybackCoordinator: ObservableObject {
                 guard case .notReady = error else { throw error }
                 throw QualityPresetStore.shared.explain(error, title: request.title)
             }
-            guard let path = resolved.streamPath else { throw APIError.notReady("Stream resolved without a path") }
+            guard let path = resolved.streamPath else { throw APIError.notReady(String(localized: "Stream resolved without a path")) }
             await TrackSettingsStore.shared.loadIfNeeded()
             let current = SourceSwitch.Current(resolved, path: path)
             // Another stream (another episode, or a re-resolve) takes the picks by intent.
@@ -311,16 +311,16 @@ final class PlaybackCoordinator: ObservableObject {
             let status = try await api.prequeueStatus(id)
             if let episode, status.targetEpisode?.seasonNumber != episode.season
                 || status.targetEpisode?.episodeNumber != episode.episode {
-                throw APIError.notReady("Prequeue is for a different episode")
+                throw APIError.notReady(String(localized: "Prequeue is for a different episode"))
             }
             switch status.status {
             case "ready":
                 guard let path = status.streamPath, !path.isEmpty else {
-                    throw APIError.notReady("Stream resolved without a path")
+                    throw APIError.notReady(String(localized: "Stream resolved without a path"))
                 }
                 return status
             case "failed", "expired":
-                throw APIError.notReady(status.error ?? "No playable stream found")
+                throw APIError.notReady(status.error ?? String(localized: "No playable stream found"))
             default:
                 guard resolving != nil else { break }
                 let (stage, detail) = Self.describe(status)
@@ -329,7 +329,7 @@ final class PlaybackCoordinator: ObservableObject {
             }
             try await Task.sleep(for: .milliseconds(750))
         }
-        throw APIError.notReady("Timed out waiting for a stream")
+        throw APIError.notReady(String(localized: "Timed out waiting for a stream"))
     }
 
     /// A friendly line for the prequeue's stage, plus the release being tried when there is one.

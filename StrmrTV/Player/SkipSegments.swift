@@ -75,10 +75,10 @@ final class SkipSegments {
             return UIAction(title: title, image: UIImage(systemName: "forward.end.fill")) { _ in playNext(next) }
         }
         let title = switch segment.type {
-        case "intro": "Skip Intro"
-        case "recap": "Skip Recap"
-        case "outro": "Skip Credits"
-        default: "Skip Preview"
+        case "intro": String(localized: "Skip Intro")
+        case "recap": String(localized: "Skip Recap")
+        case "outro": String(localized: "Skip Credits")
+        default: String(localized: "Skip Preview")
         }
         return UIAction(title: title) { _ in skip(segment.end) }
     }

@@ -129,8 +129,7 @@ struct EpisodeCard: View {
             }
             .buttonStyle(PosterFocusStyle(isFocused: focus.wrappedValue == .episode(episode.id)))
             .focused(focus, equals: .episode(episode.id))
-            .accessibilityLabel("Episode \(episode.episodeNumber), \(episode.name)"
-                + (episode.runtimeMinutes.map { $0 > 0 ? ", \($0) minutes" : "" } ?? "") + (watched ? ", watched" : ""))
+            .accessibilityLabel(Self.spokenLabel(episode, watched: watched))
             .contextMenu {
                 Button { action() } label: { Label("Play", systemImage: "play.fill") }
                 if let onChooseVersion {
@@ -165,10 +164,17 @@ struct EpisodeCard: View {
         .frame(width: 400, alignment: .leading)
     }
 
-    /// The Expo strip's `formatAirDate`: the air day as en-US "Oct 21, 2026", whatever the
-    /// device language; nil without a valid date.
+    /// "Episode 4, Name, 45 minutes, watched".
+    private static func spokenLabel(_ episode: Episode, watched: Bool) -> String {
+        var parts = [String(localized: "Episode \(episode.episodeNumber)"), episode.name]
+        if let minutes = episode.runtimeMinutes, minutes > 0 { parts.append(String(localized: "\(minutes) minutes")) }
+        if watched { parts.append(String(localized: "watched")) }
+        return parts.joined(separator: ", ")
+    }
+
+    /// The air day in the app's language, "Oct 21, 2026"; nil without a valid date.
     static func airDateText(_ airedDate: String?) -> String? {
         ReleaseBadge.parseDay(airedDate)?.formatted(
-            .dateTime.month(.abbreviated).day().year().locale(Locale(identifier: "en_US")))
+            .dateTime.month(.abbreviated).day().year())
     }
 }

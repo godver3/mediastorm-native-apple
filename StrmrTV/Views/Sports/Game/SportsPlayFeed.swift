@@ -31,7 +31,7 @@ struct SportsPlayFeed {
         switch filter {
         case .all: return kind == .soccer ? String(localized: "All Key Events") : String(localized: "All Plays")
         case .scoring: return goals ? String(localized: "Goals") : String(localized: "Scoring Plays")
-        case .cards: return String(localized: "Cards")
+        case .cards: return String(localized: "soccer.cards", defaultValue: "Cards")
         case .substitutions: return String(localized: "Substitutions")
         case .penalties: return String(localized: "Penalties")
         case .shots: return String(localized: "Shots")

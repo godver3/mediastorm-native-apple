@@ -70,7 +70,7 @@ extension APIClient {
         let start: LiveStart = try await send("GET", "/api/live/hls/start", query: query, timeout: 60)
         let isDirect = start.isDirect == true
         guard let path = isDirect ? start.streamUrl : start.playlistUrl, !path.isEmpty else {
-            throw APIError.notReady("The server did not return a stream for this channel")
+            throw APIError.notReady(String(localized: "The server did not return a stream for this channel"))
         }
         return LiveTune(url: try mediaURL(apiPath: path), sessionID: isDirect ? nil : start.sessionId,
                         stremioStreamIndex: start.stremioStreamIndex, stremioStreamIndexes: start.stremioStreamIndexes,

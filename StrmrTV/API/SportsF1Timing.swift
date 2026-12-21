@@ -107,7 +107,7 @@ enum SportsF1Timing {
         case "0": String(localized: "No rainfall reported")
         default: nil
         }
-        return [present(w["AirTemp"]).map { "Air \(text($0))°C" }, present(w["TrackTemp"]).map { "Track \(text($0))°C" }, rain]
+        return [present(w["AirTemp"]).map { String(localized: "Air \(text($0))°C") }, present(w["TrackTemp"]).map { String(localized: "Track \(text($0))°C") }, rain]
             .compactMap { $0 }.joined(separator: " · ")
     }
 

@@ -42,7 +42,7 @@ struct RatingStyle: Equatable {
             } else {
                 self.init(label: "Rotten Tomatoes", colorHex: "#6B8E23", icon: "rt_rotten.png", text: text)
             }
-        case "audience": self.init(label: "RT Audience", colorHex: "#FA320A", icon: "rt_audience.png", text: text)
+        case "audience": self.init(label: String(localized: "RT Audience"), colorHex: "#FA320A", icon: "rt_audience.png", text: text)
         case "metacritic": self.init(label: "Metacritic", colorHex: "#FFCC34", icon: "metacritic.png", text: text)
         default: self.init(label: rating.source, colorHex: "#888888", icon: nil, text: text)
         }

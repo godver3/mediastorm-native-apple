@@ -388,7 +388,7 @@ struct DetailsView: View {
         if let r = formatRuntime(title?.runtimeMinutes) { parts.append(r) }
         if !seasons.isEmpty {
             let n = seasons.filter { $0.number > 0 }.count
-            parts.append(n == 1 ? "1 Season" : "\(n) Seasons")
+            parts.append(n == 1 ? String(localized: "1 Season") : String(localized: "\(n) Seasons"))
         }
         if let g = title?.genres, !g.isEmpty { parts.append(g.prefix(3).joined(separator: ", ")) }
         return parts.joined(separator: "  ·  ")

@@ -30,7 +30,8 @@ struct SportsFootballPlayInfo: Equatable {
         if let number = play.down, (1...4).contains(number), let distance = play.distance, distance.isFinite, distance >= 0,
            !SportsFormat.matches("kickoff", play.type) {
             let goal = yard.map { distance >= (direction == 1 ? 100 - $0 : $0) } ?? false
-            down = "\(["1st", "2nd", "3rd", "4th"][number - 1]) & \(goal ? String(localized: "Goal") : Self.number(distance))"
+            let ordinals = [String(localized: "1st"), String(localized: "2nd"), String(localized: "3rd"), String(localized: "4th")]
+            down = "\(ordinals[number - 1]) & \(goal ? String(localized: "Goal") : Self.number(distance))"
         } else {
             down = nil
         }

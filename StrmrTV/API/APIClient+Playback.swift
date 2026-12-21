@@ -60,7 +60,7 @@ extension APIClient {
         let deadline = Date().addingTimeInterval(180)
         while resolution.webdavPath?.isEmpty ?? true {
             guard let queueID = resolution.queueId, queueID > 0, Date() < deadline else {
-                throw APIError.notReady("Source could not be resolved")
+                throw APIError.notReady(String(localized: "Source could not be resolved"))
             }
             try await Task.sleep(for: .seconds(1))
             try Task.checkCancellation()

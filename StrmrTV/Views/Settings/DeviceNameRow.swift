@@ -45,7 +45,7 @@ struct DeviceNameRow: View {
             do {
                 saved = try await APIClient.shared.setDeviceNickname(value)
                 text = saved ?? ""
-                status = String(localized: "Saved")
+                status = String(localized: "device.name.saved", defaultValue: "Saved")
             } catch {
                 status = error.localizedDescription
             }

@@ -234,7 +234,7 @@ extension TrackInfo {
         if let code = language, let name = Locale.current.localizedString(forLanguageCode: code) {
             return name
         }
-        return name.isEmpty ? "Track \(id)" : name
+        return name.isEmpty ? String(localized: "Track \(id)") : name
     }
 
     /// Second line: format, channels and flags ("FLAC 5.1 · Atmos · Commentary").
@@ -246,14 +246,14 @@ extension TrackInfo {
         switch channels {
         case 8: format += " 7.1"
         case 6: format += " 5.1"
-        case 2: format += " Stereo"
-        case 1: format += " Mono"
+        case 2: format += " " + String(localized: "Stereo")
+        case 1: format += " " + String(localized: "Mono")
         default: break
         }
         var parts = [format]
         if isAtmos || (profile?.contains("Atmos") ?? false) { parts.append("Atmos") }
         if isCommentary {
-            parts.append("Commentary")
+            parts.append(String(localized: "Commentary"))
         } else if !name.isEmpty, name != audioMenuTitle, !name.lowercased().contains(codec.lowercased()) {
             parts.append(name)
         }
@@ -265,7 +265,7 @@ extension TrackInfo {
         if let code = language, let name = Locale.current.localizedString(forLanguageCode: code) {
             return name
         }
-        return name.isEmpty ? "Track \(id)" : name
+        return name.isEmpty ? String(localized: "Track \(id)") : name
     }
 
     /// Second line: flags, the track's own name when it adds something, and the format
@@ -287,7 +287,7 @@ extension TrackInfo {
         case "subrip", "srt": "SRT"
         case "ass", "ssa": "ASS"
         case "webvtt": "WebVTT"
-        case "mov_text": "Text"
+        case "mov_text": String(localized: "Text")
         case "pgssub", "hdmv_pgs_subtitle": "PGS"
         case "dvdsub", "dvd_subtitle": "VobSub"
         case "dvbsub", "dvb_subtitle": "DVB"

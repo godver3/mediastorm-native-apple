@@ -1,0 +1,40 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MediaStorm finds your media server, Chromecasts and DLNA TVs on the local network."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MediaStorm recherche votre serveur multimédia, vos Chromecast et vos téléviseurs DLNA sur le réseau local."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MediaStorm uses your location only to read your Wi-Fi network's name, so it can switch between your home and remote server addresses automatically."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MediaStorm utilise votre position uniquement pour lire le nom de votre réseau Wi-Fi, afin de basculer automatiquement entre les adresses locale et distante de votre serveur."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

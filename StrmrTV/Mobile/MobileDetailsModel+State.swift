@@ -133,7 +133,7 @@ extension MobileDetailsModel {
     var activeOrderingName: String { activeOrderingEntry?.name ?? String(localized: "Default") }
 
     func orderingLabel(_ ordering: SeriesOrdering) -> String {
-        ordering.isOfficial == true ? "\(ordering.name) (Default)" : ordering.name
+        ordering.isOfficial == true ? String(localized: "\(ordering.name) (Default)") : ordering.name
     }
 
     /// Shows the page in `ordering` straight away and saves it for the profile.

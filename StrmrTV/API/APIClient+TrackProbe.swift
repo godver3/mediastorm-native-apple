@@ -43,7 +43,8 @@ extension APIClient {
         var error = response.trackProbeError.flatMap { $0.isEmpty ? nil : $0 }
         if !playable {
             let status = (response.status ?? "").replacingOccurrences(of: "_", with: " ")
-            error = response.errorMessage ?? (isDebrid ? "Not cached" : "Unhealthy\(status.isEmpty ? "" : " (\(status))")")
+            error = response.errorMessage ?? (isDebrid ? String(localized: "Not cached")
+                : String(localized: "Unhealthy") + (status.isEmpty ? "" : " (\(status))"))
         }
         return SourceTrackProbe(playable: playable, audio: response.audioTracks ?? [],
                                 subtitles: response.subtitleTracks ?? [],

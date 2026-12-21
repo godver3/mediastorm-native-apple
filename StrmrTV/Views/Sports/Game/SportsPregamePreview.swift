@@ -62,8 +62,8 @@ struct SportsPregamePreview: View {
     private func facts(_ team: SportsTeam, _ context: SportsPregameTeam?) -> [SportsStat] {
         let rank = context?.rank ?? (spoilerSafe ? nil : team.displayRank)
         let rows: [(String, String?)] = [
-            (String(localized: "Record"), context?.record ?? (spoilerSafe ? nil : team.record)),
-            (String(localized: "Home"), context?.homeRecord),
+            (String(localized: "team.record", defaultValue: "Record"), context?.record ?? (spoilerSafe ? nil : team.record)),
+            (String(localized: "team.home", defaultValue: "Home"), context?.homeRecord),
             (String(localized: "Away"), context?.awayRecord),
             (String(localized: "Conference"), context?.conferenceRecord ?? (spoilerSafe ? nil : team.conferenceRecord)),
             (String(localized: "Ranking"), rank.map { "#\($0)" }),

@@ -32,7 +32,7 @@ struct SportsFightCard: View {
         }
     }
 
-    private func names(_ bout: SportsCombatBout) -> String { "\(bout.away.name) vs \(bout.home.name)" }
+    private func names(_ bout: SportsCombatBout) -> String { String(localized: "\(bout.away.name) vs \(bout.home.name)") }
 
     private func row(_ bout: SportsCombatBout, viewing: Bool) -> some View {
         let line = [bout.division, SportsCombatRules.result(bout, hidden: hidden)].compactMap { $0 }.joined(separator: " · ")

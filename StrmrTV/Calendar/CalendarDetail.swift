@@ -65,8 +65,8 @@ struct CalendarItemDetail: Equatable, Sendable {
     /// "S1 E4  ·  Released 2024  ·  TV-MA  ·  Airs at 9:00 PM" (`buildMetadataLine`).
     var metadataLine: String {
         let rating = certification?.trimmingCharacters(in: .whitespaces)
-        return [episodeLabel, year.map { "Released \($0)" }, rating?.isEmpty == false ? rating : nil,
-                airTime.map { "Airs at \($0)" }]
+        return [episodeLabel, year.map { String(localized: "Released \(String($0))") }, rating?.isEmpty == false ? rating : nil,
+                airTime.map { String(localized: "Airs at \($0)") }]
             .compactMap { $0 }.joined(separator: "  ·  ")
     }
 

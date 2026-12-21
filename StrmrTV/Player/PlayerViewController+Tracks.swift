@@ -236,7 +236,7 @@ extension PlayerViewController {
         } catch is CancellationError {
             return
         } catch {
-            fail("Couldn't switch audio: \(error.localizedDescription)")
+            fail(String(localized: "Couldn't switch audio: \(error.localizedDescription)"))
         }
     }
 }

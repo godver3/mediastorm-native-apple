@@ -222,8 +222,8 @@ extension NativeChrome {
         let actions = items.map { item in
             trackAction(item) { onSelect(item.id) }
         }
-        let tracks = UIMenu(title: "Audio Track", options: [.displayInline, .singleSelection], children: actions)
-        return UIMenu(title: "Audio", image: UIImage(systemName: "waveform"), children: [tracks])
+        let tracks = UIMenu(title: String(localized: "Audio Track"), options: [.displayInline, .singleSelection], children: actions)
+        return UIMenu(title: String(localized: "Audio"), image: UIImage(systemName: "waveform"), children: [tracks])
     }
 
     /// Mirrors the stock tvOS Subtitles menu: a captions button whose popover has an inline

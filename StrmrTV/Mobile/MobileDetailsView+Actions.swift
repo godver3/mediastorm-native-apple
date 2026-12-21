@@ -206,7 +206,7 @@ struct MobileTrailerAction: View {
 
     var body: some View {
         if trailer.available {
-            MobileActionItem(caption: String(localized: "Trailer")) {
+            MobileActionItem(caption: String(localized: "details.trailer.caption", defaultValue: "Trailer")) {
                 Button { trailer.buttonPressed() } label: {
                     if trailer.preparingFullScreen {
                         ProgressView()

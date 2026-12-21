@@ -28,7 +28,7 @@ enum IrohBridge {
     /// Up to about 90 s (three 30 s attempts) when the code is unknown.
     static func resolve(code: String) async throws -> String {
         let result = try await call { code.withCString { iroh_resolve_code($0) } }
-        guard let invite = result["invite"] as? String, !invite.isEmpty else { throw Failure(message: "No invite for that code") }
+        guard let invite = result["invite"] as? String, !invite.isEmpty else { throw Failure(message: String(localized: "No invite for that code")) }
         return invite
     }
 
@@ -37,7 +37,7 @@ enum IrohBridge {
     static func startProxy(invite: String) async throws -> URL {
         await IrohBridgeLog.start()
         let result = try await call { invite.withCString { iroh_start_proxy($0) } }
-        guard let raw = result["url"] as? String, var url = URL(string: raw) else { throw Failure(message: "The bridge returned no address") }
+        guard let raw = result["url"] as? String, var url = URL(string: raw) else { throw Failure(message: String(localized: "The bridge returned no address")) }
         if url.lastPathComponent == "api" { url.deleteLastPathComponent() }
         return URL(string: url.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))) ?? url
     }
@@ -69,9 +69,9 @@ enum IrohBridge {
         }
         guard let text, let data = text.data(using: .utf8),
               let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { throw Failure(message: "The bridge returned nothing") }
+        else { throw Failure(message: String(localized: "The bridge returned nothing")) }
         guard envelope ? json["ok"] as? Bool == true : json["ok"] as? Bool != false else {
-            throw Failure(message: json["error"] as? String ?? "Remote access failed")
+            throw Failure(message: json["error"] as? String ?? String(localized: "Remote access failed"))
         }
         return json
     }

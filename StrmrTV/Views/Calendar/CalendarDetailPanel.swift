@@ -87,7 +87,7 @@ struct CalendarDetailPanel: View {
             if !detail.castLine.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Rectangle().fill(Palette.border).frame(height: 1)
-                    Text("Cast").font(.system(size: 24, weight: .semibold)).foregroundStyle(Palette.primary)
+                    Text(String(localized: "cast.people", defaultValue: "Cast")).font(.system(size: 24, weight: .semibold)).foregroundStyle(Palette.primary)
                     Text(detail.castLine).font(.system(size: 24)).foregroundStyle(Palette.secondary).lineLimit(2)
                 }
             }

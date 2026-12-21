@@ -59,7 +59,11 @@ struct ShelfConfig: Decodable, Hashable {
         let mdblists: Bool?
     }
 
-    var title: String { name?.isEmpty == false ? name! : id }
+    /// The row's heading: a built-in shelf's own name in the app's language, a renamed one as it is.
+    var title: String {
+        guard let name, !name.isEmpty else { return id }
+        return HomeShelfNames.localized(name)
+    }
 
     /// A library shelf's library: `type: library` with `libraryId`, or the legacy
     /// `local-library-<id>` shelf (as the Expo app reads them). Nil for other shelves.
@@ -77,7 +81,7 @@ struct ShelfConfig: Decodable, Hashable {
             let t = s?.trimmingCharacters(in: .whitespaces) ?? ""
             return t.isEmpty ? nil : t
         }
-        var q: [String: String] = ["name": title]
+        var q: [String: String] = ["name": name?.isEmpty == false ? name! : id]
         if hideUnreleased == true { q["hideUnreleased"] = "true" }
         switch type?.lowercased() {
         case "mdblist":

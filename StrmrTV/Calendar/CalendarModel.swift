@@ -225,7 +225,7 @@ enum CalendarModel {
     static func summary(_ item: CalendarItem) -> String {
         if let text = item.episodeOverview?.trimmed, !text.isEmpty { return text }
         if let text = item.overview?.trimmed, !text.isEmpty { return text }
-        if let network = item.network, !network.isEmpty { return "Airs on \(network)." }
+        if let network = item.network, !network.isEmpty { return String(localized: "Airs on \(network).") }
         if item.isMovie {
             return item.releaseType.map { "\(releaseType($0)) release." } ?? String(localized: "Movie release.")
         }

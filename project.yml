@@ -5,6 +5,7 @@ options:
     tvOS: "18.0"
     iOS: "18.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 packages:
   # AetherEngine (version + optional-component traits) via a local wrapper: Packages/StrmrEngine.
   StrmrEngine:
@@ -19,6 +20,9 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: minimal
+    # Lets Xcode and xcstringstool collect the text for Resources/Localizable.xcstrings.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 targets:
   StrmrTV:
     type: application
@@ -106,7 +110,9 @@ targets:
     platform: iOS
     sources:
       - path: StrmrTV
-        excludes: ["**/*.example.swift.txt", "Info.plist", "StrmrTV.entitlements"]
+        excludes: ["**/*.example.swift.txt", "Info.plist", "InfoPlist.xcstrings", "StrmrTV.entitlements"]
+      # The permission prompts, in each language.
+      - path: Mobile/InfoPlist.xcstrings
       - path: Shared
     dependencies:
       - package: StrmrEngine

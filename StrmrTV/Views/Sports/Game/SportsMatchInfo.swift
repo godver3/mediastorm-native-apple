@@ -136,7 +136,7 @@ struct SportsAvailabilityNotice: View {
         let game = page.game
         let start = game.start == .distantPast ? String(localized: "Time to be announced")
             : "\(SportsFormat.startDate(game)) · \(game.start.formatted(date: .omitted, time: .shortened))"
-        return [SportsStat(label: String(localized: "Start"), value: start)]
+        return [SportsStat(label: String(localized: "match.start", defaultValue: "Start"), value: start)]
             + [(String(localized: "Venue"), game.venue), (String(localized: "Broadcasts"), game.broadcasts?.joined(separator: " · "))]
             .compactMap { label, value in value.flatMap { $0.isEmpty ? nil : SportsStat(label: label, value: $0) } }
     }

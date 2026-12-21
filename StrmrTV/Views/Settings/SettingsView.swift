@@ -77,6 +77,7 @@ struct SettingsView: View {
 
             Section("This Device") {
                 DeviceNameRow()
+                AppLanguageRows()
             }
 
             Section("Profile") {

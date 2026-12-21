@@ -39,7 +39,7 @@ extension APIClient {
         if let profileName, !profileName.isEmpty { q["profileName"] = profileName }
         let start: RecordingHLSStart = try await send("GET", "/api/video/hls/start", query: q, timeout: 60)
         guard let path = start.playlistUrl, !path.isEmpty, let sessionID = start.sessionId else {
-            throw APIError.notReady("The server did not return a playlist for this recording")
+            throw APIError.notReady(String(localized: "The server did not return a playlist for this recording"))
         }
         return (try mediaURL(apiPath: path), sessionID)
     }

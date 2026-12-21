@@ -54,6 +54,8 @@ struct MobileSettingsView: View {
                 Text("This Device")
             }
 
+            MobileLanguageSection()
+
             Section {
                 NavigationLink {
                     MobilePlaybackSettingsView()

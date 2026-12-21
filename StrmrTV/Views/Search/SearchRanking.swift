@@ -56,8 +56,9 @@ enum SearchRanking {
     static func failureNotice(_ failed: Set<String>) -> String? {
         if failed.isEmpty { return nil }
         if failed.count == types.count { return String(localized: "Search couldn’t complete. Please try again.") }
-        let names = [("movie", "Movie"), ("series", "TV show"), ("person", "Actor")]
-            .filter { failed.contains($0.0) }.map(\.1).joined(separator: " and ")
+        let names = [("movie", String(localized: "Movie")), ("series", String(localized: "TV show")),
+                     ("person", String(localized: "Actor"))]
+            .filter { failed.contains($0.0) }.map(\.1).formatted(.list(type: .and))
         return String(localized: "\(names) search is unavailable. Results may be incomplete.")
     }
 

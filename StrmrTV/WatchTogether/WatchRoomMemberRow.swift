@@ -43,7 +43,7 @@ struct WatchRoomMemberRow: View {
         if preparing, room.waitingForReady {
             return member.ready ? String(localized: "Player ready") : String(localized: "Loading playback…")
         }
-        var parts = [member.present ? String(localized: "Present") : String(localized: "Away")]
+        var parts = [member.present ? String(localized: "Present") : String(localized: "room.away", defaultValue: "Away")]
         if member.buffering { parts.append(String(localized: "Buffering")) }
         if room.status == .lobby, !member.isCreator {
             parts.append(member.ready ? String(localized: "Ready") : String(localized: "Not ready"))

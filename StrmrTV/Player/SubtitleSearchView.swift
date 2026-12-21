@@ -10,6 +10,8 @@ final class SubtitleSearchModel: ObservableObject {
         let code: String
         let settingCode: String
         let name: String
+        /// The language in the app's own; `name` stays English, to match the server's tags.
+        var displayName: String { Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? name }
     }
 
     static let options: [Language] = [
@@ -104,7 +106,7 @@ struct SubtitleSearchView: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 16) {
                         ForEach(model.languages, id: \.self) { language in
-                            Button(language.name) { model.select(language) }
+                            Button(language.displayName) { model.select(language) }
                                 .buttonStyle(SeasonChipStyle(selected: language == model.language))
                         }
                     }
@@ -132,12 +134,12 @@ struct SubtitleSearchView: View {
         if model.isLoading {
             HStack(spacing: 24) {
                 ProgressView()
-                Text("Searching \(model.language?.name ?? "")…").foregroundStyle(.secondary)
+                Text("Searching \(model.language?.displayName ?? "")…").foregroundStyle(.secondary)
             }
         } else if let error = model.error {
             Text(error).foregroundStyle(.secondary)
         } else if model.results.isEmpty {
-            Text("No subtitles found for \(model.language?.name ?? "")").foregroundStyle(.secondary)
+            Text("No subtitles found for \(model.language?.displayName ?? "")").foregroundStyle(.secondary)
         } else {
             LazyVStack(alignment: .leading, spacing: 18) {
                 ForEach(model.results) { result in

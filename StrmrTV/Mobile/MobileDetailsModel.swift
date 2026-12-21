@@ -180,10 +180,10 @@ final class MobileDetailsModel: ObservableObject {
         do {
             let bundle = try await APIClient.shared.detailsBundle(target, seasonType: pickedOrdering)
             if target.isMovie {
-                guard let movie = bundle.movieDetails else { throw APIError.notReady("Details unavailable") }
+                guard let movie = bundle.movieDetails else { throw APIError.notReady(String(localized: "Details unavailable")) }
                 title = movie
             } else {
-                guard let details = bundle.seriesDetails else { throw APIError.notReady("Details unavailable") }
+                guard let details = bundle.seriesDetails else { throw APIError.notReady(String(localized: "Details unavailable")) }
                 await spoilerSettings
                 title = details.title
                 seasons = details.seasons

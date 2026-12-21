@@ -68,7 +68,7 @@ enum APIError: LocalizedError {
         case let .http(failure):
             if isRateLimited { return Self.rateLimitMessage(failure.retryAfter) }
             if failure.code == Code.profileLocked { return String(localized: "This profile is locked. Enter its PIN to continue.") }
-            return Self.serverMessage(failure) ?? "Server returned \(failure.status): \(failure.body.prefix(200))"
+            return Self.serverMessage(failure) ?? String(localized: "Server returned \(failure.status): \(String(failure.body.prefix(200)))")
         case let .notReady(msg): return msg
         case .signedOut: return String(localized: "Your session has ended. Sign in again.")
         }

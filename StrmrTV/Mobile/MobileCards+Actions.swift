@@ -109,7 +109,7 @@ private struct MobileLongPressModals: ViewModifier {
         guard let series = titles.watchStateTarget else { return }
         do {
             guard let seasons = try await APIClient.shared.detailsBundle(series).seriesDetails?.seasons else {
-                throw APIError.notReady("Details unavailable")
+                throw APIError.notReady(String(localized: "Details unavailable"))
             }
             guard titles.watchStateTarget?.titleID == series.titleID else { return }
             watchState = WatchStateRequest(series: series, seasons: seasons)

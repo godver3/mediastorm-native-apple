@@ -17,24 +17,24 @@ enum RegionalAudio {
     private static let variants: [Variant] = [
         Variant(language: "fr", regions: ["ca", "qc"],
                 words: ["vfq", "vq", "quebec", "quebecois", "quebecoise", "canada", "canadian", "canadien", "canadienne"],
-                name: "French (Canada)"),
+                name: String(localized: "French (Canada)")),
         Variant(language: "fr", regions: ["fr", "be", "ch"], words: ["vff", "vfi", "france", "parisian"],
-                name: "French (France)"),
+                name: String(localized: "French (France)")),
         Variant(language: "pt", regions: ["br"], words: ["brazil", "brazilian", "brasil", "brasileiro", "ptbr"],
-                name: "Portuguese (Brazil)"),
-        Variant(language: "pt", regions: ["pt"], words: ["portugal", "ptpt", "europeu"], name: "Portuguese (Portugal)"),
+                name: String(localized: "Portuguese (Brazil)")),
+        Variant(language: "pt", regions: ["pt"], words: ["portugal", "ptpt", "europeu"], name: String(localized: "Portuguese (Portugal)")),
         Variant(language: "es", regions: ["419", "mx", "latam", "la", "ar", "co", "cl", "us"],
                 words: ["latino", "latin", "latam", "latinoamerica", "latinoamericano", "mexico", "mexican", "neutro"],
-                name: "Spanish (Latin America)"),
+                name: String(localized: "Spanish (Latin America)")),
         Variant(language: "es", regions: ["es"], words: ["castilian", "castellano", "spain", "espana", "iberian"],
-                name: "Spanish (Spain)"),
+                name: String(localized: "Spanish (Spain)")),
     ]
 
     /// Settings › Audio Language's regional choices, each after its language.
     static let options: [(code: String, name: String)] = [
-        ("fr-CA", "French (Canada)"), ("fr-FR", "French (France)"),
-        ("es-419", "Spanish (Latin America)"), ("es-ES", "Spanish (Spain)"),
-        ("pt-BR", "Portuguese (Brazil)"), ("pt-PT", "Portuguese (Portugal)"),
+        ("fr-CA", String(localized: "French (Canada)")), ("fr-FR", String(localized: "French (France)")),
+        ("es-419", String(localized: "Spanish (Latin America)")), ("es-ES", String(localized: "Spanish (Spain)")),
+        ("pt-BR", String(localized: "Portuguese (Brazil)")), ("pt-PT", String(localized: "Portuguese (Portugal)")),
     ]
 
     private static func split(_ tag: String?) -> (language: String, region: String) {

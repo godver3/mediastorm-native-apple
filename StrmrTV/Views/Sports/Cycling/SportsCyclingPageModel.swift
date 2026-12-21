@@ -11,7 +11,7 @@ enum SportsCyclingTab: String, CaseIterable, Identifiable {
         switch self {
         case .overview: SportsCyclingFormat.overviewTab(race)
         case .overall: String(localized: "Overall GC")
-        case .route: race.calendarOnly ? String(localized: "Source") : String(localized: "Route")
+        case .route: race.calendarOnly ? String(localized: "Source") : String(localized: "cycling.route", defaultValue: "Route")
         }
     }
 }

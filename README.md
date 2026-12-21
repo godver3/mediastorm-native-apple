@@ -21,6 +21,14 @@ The iPhone / iPad app (`StrmrMobile`) casts to Chromecasts with Google's Cast SD
 fetches through Google's Swift package (`github.com/googlecast/google-cast-ios-sdk`) at build
 time; nothing of it is kept in this repository. DLNA casting is plain SSDP and UPnP.
 
+## Languages
+
+The apps come in English and French, chosen in Settings › Language or by the device. The text is in
+`StrmrTV/Resources/Localizable.xcstrings`, the permission prompts in each app's `InfoPlist.xcstrings`.
+Write new text as a SwiftUI literal or `String(localized:)`, so Xcode adds it to the catalog when it builds.
+Where one English word needs two translations, give each its own key:
+`String(localized: "cast.people", defaultValue: "Cast")`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE). AetherEngine is licensed separately under the LGPL v3, and the

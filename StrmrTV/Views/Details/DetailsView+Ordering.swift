@@ -44,7 +44,7 @@ extension DetailsView {
     }
 
     private func orderingLabel(_ ordering: SeriesOrdering) -> String {
-        ordering.isOfficial == true ? "\(ordering.name) (Default)" : ordering.name
+        ordering.isOfficial == true ? String(localized: "\(ordering.name) (Default)") : ordering.name
     }
 
     /// Shows the page in `ordering` straight away (asked for explicitly, so a failed save still

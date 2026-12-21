@@ -100,7 +100,7 @@ final class RemoteAccess {
     /// else a fresh one. Concurrent callers share one attempt.
     func connect() async throws -> URL {
         if let connecting { return try await connecting.value }
-        guard let pairing else { throw IrohBridge.Failure(message: "Not paired") }
+        guard let pairing else { throw IrohBridge.Failure(message: String(localized: "Not paired")) }
         let task = Task { () throws -> URL in
             await IrohBridge.networkChanged()
             if let base = try? await IrohBridge.startProxy(invite: pairing.invite),

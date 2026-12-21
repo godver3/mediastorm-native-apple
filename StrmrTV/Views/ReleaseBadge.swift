@@ -102,11 +102,13 @@ enum ReleaseBadge {
         let calendar = Calendar.current
         if calendar.isDateInToday(airs) {
             // A date-only value has no meaningful time of day.
-            return airDateTimeUTC != nil ? "Airs Today \(airs.formatted(date: .omitted, time: .shortened))" : "Airs Today"
+            return airDateTimeUTC != nil ? String(localized: "Airs Today \(airs.formatted(date: .omitted, time: .shortened))")
+                : String(localized: "Airs Today")
         }
-        if calendar.isDateInTomorrow(airs) { return "Airs Tomorrow" }
+        if calendar.isDateInTomorrow(airs) { return String(localized: "Airs Tomorrow") }
         let sameYear = calendar.component(.year, from: airs) == calendar.component(.year, from: now)
-        return "Airs " + airs.formatted(sameYear ? .dateTime.month(.abbreviated).day() : .dateTime.month(.abbreviated).day().year())
+        let day = airs.formatted(sameYear ? .dateTime.month(.abbreviated).day() : .dateTime.month(.abbreviated).day().year())
+        return String(localized: "Airs \(day)")
     }
 
     static func airTime(airDate: String?, airDateTimeUTC: String?) -> Date? {

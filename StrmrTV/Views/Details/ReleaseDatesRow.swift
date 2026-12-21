@@ -11,14 +11,14 @@ struct ReleaseDateEntry: Hashable {
         guard let title, title.mediaType == "movie" else { return [] }
         var out: [ReleaseDateEntry] = []
         if let r = title.theatricalRelease, let text = describe(r) {
-            out.append(ReleaseDateEntry(symbol: "film", label: "Theatrical release", text: text))
+            out.append(ReleaseDateEntry(symbol: "film", label: String(localized: "Theatrical release"), text: text))
         }
         if let r = title.homeRelease, let text = describe(r) {
             let (symbol, label): (String, String) = switch r.type?.lowercased() {
-            case "digital": ("icloud", "Digital release")
-            case "physical": ("opticaldisc", "Physical release")
-            case "tv": ("tv", "TV release")
-            default: ("house", "Home release")
+            case "digital": ("icloud", String(localized: "Digital release"))
+            case "physical": ("opticaldisc", String(localized: "Physical release"))
+            case "tv": ("tv", String(localized: "TV release"))
+            default: ("house", String(localized: "Home release"))
             }
             out.append(ReleaseDateEntry(symbol: symbol, label: label, text: text))
         }

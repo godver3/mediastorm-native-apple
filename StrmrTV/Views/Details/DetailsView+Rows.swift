@@ -24,7 +24,7 @@ extension DetailsView {
                 .focusSection()
                 .defaultFocus($focus, entry(.seasons), priority: .userInitiated)
             } else {
-                Text(currentSeason?.name ?? "Episodes").font(.headline)
+                Text(currentSeason?.name ?? String(localized: "Episodes")).font(.headline)
             }
 
             if let season = currentSeason {
@@ -105,7 +105,7 @@ extension DetailsView {
                 }
             }
             if !cast.isEmpty, !isKids {
-                relatedRow(String(localized: "Cast"), .cast) {
+                relatedRow(String(localized: "cast.people", defaultValue: "Cast"), .cast) {
                     ForEach(cast, id: \.id) { member in
                         CastCard(member: member, opens: true)
                             .focused($focus, equals: .related(.cast, String(member.id)))

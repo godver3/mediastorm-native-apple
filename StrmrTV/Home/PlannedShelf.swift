@@ -76,7 +76,7 @@ struct PlannedShelf: Identifiable, Sendable {
         case .standard:
             guard promote, promotesTopTen else { return shelves }
             let first = shelves.filter { $0.enabled == true && $0.id != "watch-together" }.first
-            let name = shelves.first { $0.id == topTenID }?.name ?? String(localized: "Top 10 Today")
+            let name = shelves.first { $0.id == topTenID }?.title ?? String(localized: "Top 10 Today")
             guard let promoted = ShelfConfig.make(["id": HomeShelf.promotedTopTenID, "name": name, "enabled": true,
                                                "order": Int(Int32.min)]) else { return shelves }
             return [promoted] + shelves.filter { $0.id != topTenID || first?.id != topTenID }

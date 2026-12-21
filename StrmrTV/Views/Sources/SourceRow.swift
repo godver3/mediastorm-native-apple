@@ -36,7 +36,7 @@ struct SourceRow: View {
             parts.append(ByteCountFormatter.string(fromByteCount: result.sizeBytes, countStyle: .file))
         }
         parts.append(result.serviceType == "usenet" ? "Usenet" : (attrs["tracker"] ?? result.indexer))
-        if let seeders = attrs["seeders"], !seeders.isEmpty, result.serviceType != "usenet" { parts.append("\(seeders) seeders") }
+        if let seeders = attrs["seeders"], !seeders.isEmpty, result.serviceType != "usenet" { parts.append(String(localized: "\(seeders) seeders")) }
         if let audio = attrs["audio"], !audio.isEmpty { parts.append(audio) }
         if let channels = attrs["channels"], !channels.isEmpty { parts.append(channels) }
         if let languages = attrs["languages"], !languages.isEmpty {
@@ -91,10 +91,10 @@ private struct HealthBadge: View {
 
     private var label: String {
         switch health.state {
-        case "cached": "Cached"
-        case "not_cached": "Not Cached"
-        case "healthy": "Healthy"
-        default: "Unhealthy"
+        case "cached": String(localized: "Cached")
+        case "not_cached": String(localized: "Not Cached")
+        case "healthy": String(localized: "Healthy")
+        default: String(localized: "Unhealthy")
         }
     }
 }

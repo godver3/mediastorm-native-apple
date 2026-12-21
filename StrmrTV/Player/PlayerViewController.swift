@@ -218,7 +218,7 @@ final class PlayerViewController: EnginePlayerViewController {
             } catch is CancellationError {
                 return
             } catch {
-                failOrAutoSwitch("Playback failed: \(error.localizedDescription)")
+                failOrAutoSwitch(String(localized: "Playback failed: \(error.localizedDescription)"))
             }
         }
     }

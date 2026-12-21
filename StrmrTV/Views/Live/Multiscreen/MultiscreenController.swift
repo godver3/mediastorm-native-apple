@@ -19,7 +19,7 @@ enum MultiscreenEntry {
 struct MultiscreenAPITransport: MultiscreenTransport {
     func start(_ channel: LiveChannel) async throws -> (sessionID: String?, url: URL?) {
         let usage = try await APIClient.shared.liveUsage(sourceID: channel.sourceId)
-        guard usage.hasCapacity else { throw APIError.notReady("Provider connection limit reached") }
+        guard usage.hasCapacity else { throw APIError.notReady(String(localized: "Provider connection limit reached")) }
         return try await APIClient.shared.startLiveHLS(channel)
     }
 
