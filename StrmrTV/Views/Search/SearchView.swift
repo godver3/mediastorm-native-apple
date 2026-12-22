@@ -21,6 +21,7 @@ struct SearchView: View {
             CuratedSearchNotice()
         } else {
             content
+                .background { SearchEntryFocus(query: store.query) }
                 .searchable(text: $store.query, prompt: store.aiMode ? "Describe what you want to watch" : "Movies, shows and people")
                 .onSubmit(of: .search) { store.submitAI() }
                 // The search field starts at the top left, under the side menu's pill.
@@ -120,25 +121,32 @@ struct SearchView: View {
 
     /// Expo's grid: 4 columns beside the rail, 6 without it; narrower when they don't fit
     /// at the shared poster width (a tvOS 27 keyboard on the left takes room).
-    private var layout: (columns: [GridItem], width: CGFloat) {
+    private var layout: (columns: Int, width: CGFloat) {
         let spacing = CardGridLayout.spacing
         let available = max(gridWidth, PosterCard.width)
         let fit = Int((available + spacing) / (PosterCard.width * 0.8 + spacing))
         let count = max(1, min(showsRail ? 4 : 6, fit))
         let width = min(PosterCard.width, ((available - spacing * CGFloat(count - 1)) / CGFloat(count)).rounded(.down))
-        return (Array(repeating: GridItem(.fixed(width), spacing: spacing, alignment: .top), count: count), width)
+        return (count, width)
     }
 
+    /// Not lazy (a search has about 60 results at most): Menu scrolls the page to its top, and
+    /// a lazy grid would drop the card that `SearchEntryFocus` sends Down from the tabs back to.
     private var grid: some View {
-        let layout = layout
-        return LazyVGrid(columns: layout.columns, alignment: .leading, spacing: 70) {
-            let ranked = !store.hasQuery && !store.aiMode
-            ForEach(Array(uniqueTitles.enumerated()), id: \.element.id) { index, title in
-                if let person = PersonCard(title: title, width: layout.width) {
-                    person
-                } else {
-                    // Top 10 Today before typing: ranked "#1"–"#10", as on Home.
-                    PosterCard(title: title, width: layout.width, rank: ranked ? index + 1 : nil)
+        let (columns, width) = layout
+        let titles = uniqueTitles
+        let ranked = !store.hasQuery && !store.aiMode
+        return Grid(alignment: .topLeading, horizontalSpacing: CardGridLayout.spacing, verticalSpacing: 70) {
+            ForEach(Array(stride(from: 0, to: titles.count, by: columns)), id: \.self) { start in
+                GridRow {
+                    ForEach(Array(titles.enumerated())[start..<min(start + columns, titles.count)], id: \.element.id) { index, title in
+                        if let person = PersonCard(title: title, width: width) {
+                            person
+                        } else {
+                            // Top 10 Today before typing: ranked "#1"–"#10", as on Home.
+                            PosterCard(title: title, width: width, rank: ranked ? index + 1 : nil)
+                        }
+                    }
                 }
             }
         }
