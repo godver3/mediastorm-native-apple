@@ -128,8 +128,8 @@ final class PlaybackCoordinator: ObservableObject {
                 guard let engine else { return finishResolve(id) }
                 resolvingStage = String(localized: "Starting…")
                 resolvingDetail = nil
-                presentPlayer(engine: engine, request: request, path: path, tracks: tracks, source: source,
-                              carry: carry, previewsEnabled: await previews) { self.finishResolve(id) }
+                try await presentPlayer(engine: engine, request: request, path: path, tracks: tracks, source: source,
+                                        carry: carry, previewsEnabled: await previews) { self.finishResolve(id) }
             } catch is CancellationError {
                 finishResolve(id)
             } catch {
@@ -355,20 +355,19 @@ final class PlaybackCoordinator: ObservableObject {
         }
     }
 
-    /// Presents the player over the loading art; `completion` runs once it is on screen
-    /// (or right away when there is nothing to present on).
+    /// Presents the player over the loading art; `completion` runs once it is on screen (or
+    /// right away when a cast takes the stream). Throws when it can't be put on screen.
     private func presentPlayer(engine: AetherEngine, request: PlaybackRequest, path: String,
                                tracks: TrackPreferences, source: SourceSwitch.Current, carry: TrackCarry?,
-                               previewsEnabled: Bool, completion: @escaping () -> Void) {
+                               previewsEnabled: Bool, completion: @escaping () -> Void) async throws {
         if castClaims(request, path: path, tracks: tracks) { return completion() }
-        guard let presenter = Self.topViewController() else { return completion() }
         let metadata = request.streamMetadata(path: path).merging(source.trackerQuery) { _, new in new }
         let url = api.streamURL(for: path, metadata: metadata)
         let player = PlayerViewController(engine: engine, request: request, url: url,
                                           streamPath: path, tracks: tracks, previewsEnabled: previewsEnabled)
         player.currentSource = source
         player.trackCarry = carry
-        presenter.present(player, animated: true, completion: completion)
+        try await Self.presentWhenSettled(player, completion: completion)
     }
 
     static func topViewController() -> UIViewController? {

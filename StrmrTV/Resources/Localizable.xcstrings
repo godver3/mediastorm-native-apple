@@ -21062,6 +21062,16 @@
         }
       }
     },
+    "The player couldn't be opened. Try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lecteur n’a pas pu s’ouvrir. Réessayez."
+          }
+        }
+      }
+    },
     "The provider has not supplied a scoring timeline." : {
       "localizations" : {
         "fr" : {
