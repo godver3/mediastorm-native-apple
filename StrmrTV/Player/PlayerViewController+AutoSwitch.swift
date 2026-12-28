@@ -45,6 +45,7 @@ extension PlayerViewController {
     }
 
     private func sampleAutoSwitchWatch() {
+        if request.migrationAdoption?.byHand == true { adoptMigrationIfSettled() }
         let position = engine.currentTime
         let nearEnd = lastKnownDuration > 0 && position > lastKnownDuration - Self.autoSwitchEndMargin
         // A resume after a long pause has its own recovery (`armResumeWatch`); a page over the
@@ -155,23 +156,26 @@ extension PlayerViewController {
     /// Seconds the switched-to source must play before it replaces the prequeue's pick.
     static let adoptAfterSeconds: Double = 30
 
-    /// Called on each healthy progress reply: once the source Auto Switch moved to has played
+    /// Called on each healthy progress reply (each second for a source picked by hand, which is
+    /// adopted as soon as it plays): once the source Auto Switch moved to has played
     /// a while, the prequeue it replaced takes it, so the next Play doesn't start on the broken
     /// release again. A source that fails before then is never adopted.
     func adoptMigrationIfSettled() {
         guard let adoption = request.migrationAdoption, !autoSwitchState.adopted, !autoSwitchState.isSwitching,
               engine.state == .playing, !engine.isBuffering,
-              lastKnownPosition - (request.startPosition ?? 0) >= Self.adoptAfterSeconds else { return }
+              adoption.byHand || lastKnownPosition - (request.startPosition ?? 0) >= Self.adoptAfterSeconds else { return }
         autoSwitchState.adopted = true
         let path = streamPath
         let name = SourceSwitch.releaseName(adoption.result)
+        let kind = adoption.byHand ? "hand pick" : "auto switch"
         Task { [log] in
             do {
                 try await APIClient.shared.adoptMigration(prequeueID: adoption.prequeueID, streamPath: path,
                                                           result: adoption.result)
-                log.notice("auto switch: prequeue \(adoption.prequeueID) now plays \(name)")
+                log.notice("\(kind): prequeue \(adoption.prequeueID) now plays \(name)")
+                await PlaybackCoordinator.shared.prequeueAdopted(adoption.prequeueID)
             } catch {
-                log.notice("auto switch: adopting \(name) into prequeue \(adoption.prequeueID) failed: \(error.localizedDescription)")
+                log.notice("\(kind): adopting \(name) into prequeue \(adoption.prequeueID) failed: \(error.localizedDescription)")
             }
         }
     }

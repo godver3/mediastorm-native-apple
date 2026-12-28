@@ -92,4 +92,15 @@ final class PrequeueTracksTests: XCTestCase {
                                      subtitles: [ProbedSubtitleTrack(index: 5, language: "ger")])
         XCTAssertTrue(german.carried(to: lists).isEmpty)
     }
+
+    func testMemoryKeepsTheLatestPrequeuePerEpisodeAndProfile() throws {
+        var memory = PrequeueMemory()
+        let episode = #""targetEpisode": {"seasonNumber": 1, "episodeNumber": 2},"#
+        memory.note(try status(episode: episode), titleID: "show", profile: "a")
+        memory.note(try status(), titleID: "movie", profile: "a")
+        XCTAssertEqual(memory.id(titleID: "show", profile: "a", season: 1, episode: 2), "pq_1")
+        XCTAssertEqual(memory.id(titleID: "movie", profile: "a", season: nil, episode: nil), "pq_1")
+        XCTAssertNil(memory.id(titleID: "show", profile: "a", season: 1, episode: 3))
+        XCTAssertNil(memory.id(titleID: "show", profile: "b", season: 1, episode: 2))
+    }
 }

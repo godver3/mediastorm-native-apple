@@ -83,8 +83,8 @@ extension APIClient {
                        headers: AdaptiveThroughput.shared.requestHeaders())
     }
 
-    /// Auto Switch moved playback to `result` and it plays: the prequeue (and the server's
-    /// prewarm entry for the title) now hand out that source instead of the one that failed.
+    /// Auto Switch or the viewer moved playback to `result` and it plays: the prequeue (and the server's
+    /// prewarm entry for the title) now hand out that source instead of the one before.
     func adoptMigration(prequeueID: String, streamPath: String, result: SourceResult) async throws {
         _ = try await sendRaw("POST", "/api/playback/prequeue/\(Self.segment(prequeueID))/adopt-migration",
                               jsonObject: ["streamPath": streamPath, "result": result.raw,

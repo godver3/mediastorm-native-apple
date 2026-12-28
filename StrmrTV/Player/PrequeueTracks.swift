@@ -25,6 +25,24 @@ struct WarmPrequeue {
     }
 }
 
+/// The last prequeue seen for each movie or episode, so a source picked by hand can replace the
+/// stream it hands out: Play then resumes the pick rather than the stream from before.
+struct PrequeueMemory {
+    private var ids: [String: String] = [:]
+
+    mutating func note(_ status: PrequeueStatus, titleID: String, profile: String) {
+        ids[Self.key(titleID, profile, status.targetEpisode?.seasonNumber, status.targetEpisode?.episodeNumber)] = status.prequeueId
+    }
+
+    func id(titleID: String, profile: String, season: Int?, episode: Int?) -> String? {
+        ids[Self.key(titleID, profile, season, episode)]
+    }
+
+    private static func key(_ titleID: String, _ profile: String, _ season: Int?, _ episode: Int?) -> String {
+        [profile, titleID, season.map(String.init) ?? "", episode.map(String.init) ?? ""].joined(separator: "|")
+    }
+}
+
 /// Tracks checked on the track page before any pick (container stream indexes).
 struct TrackDefaults: Hashable {
     var audio: Int?

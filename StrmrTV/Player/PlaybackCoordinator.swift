@@ -35,6 +35,7 @@ final class PlaybackCoordinator: ObservableObject {
     /// Bumped per warm prequeue, so a replaced one (a quality preset picked) stops updating `warm`.
     private var warmGeneration = 0
     private var warmed: (titleID: String, profile: String, started: Date, prequeueID: Task<String?, Never>?)?
+    private var prequeues = PrequeueMemory()
     private lazy var engine: AetherEngine? = {
         do {
             let engine = try AetherEngine()
@@ -84,6 +85,7 @@ final class PlaybackCoordinator: ObservableObject {
         // A stream picked over a library copy (Switch Source) is no longer that copy.
         var streamed = request
         streamed.libraryVersion = nil
+        if resolved == nil { streamed.migrationAdoption = handPickAdoption(of: source, for: request) }
         let request = streamed
         begin(request, stage: String(localized: "Preparing…"), carry: carry) { [self] in
             let resolved = if let resolved { resolved }
@@ -93,6 +95,23 @@ final class PlaybackCoordinator: ObservableObject {
             await TrackSettingsStore.shared.loadIfNeeded()
             return (resolved.path, manual.preferences(over: resolved.tracks), current)
         }
+    }
+
+    /// Hands a picked source to the prequeue Play would reuse for `request`, when one is known.
+    private func handPickAdoption(of source: SourceResult, for request: PlaybackRequest) -> MigrationAdoption? {
+        let known = prequeues.id(titleID: request.title.titleID, profile: api.profileID,
+                                 season: request.episode?.season, episode: request.episode?.episode)
+        return (known ?? request.migrationAdoption?.prequeueID).map {
+            MigrationAdoption(prequeueID: $0, result: source, byHand: true)
+        }
+    }
+
+    /// A prequeue took another source: the details page's Audio & Subtitles lists that one's tracks.
+    func prequeueAdopted(_ id: String) async {
+        guard case let .ready(old) = warm?.phase, old.prequeueId == id,
+              let status = try? await api.prequeueStatus(id), status.status == "ready",
+              case let .ready(current) = warm?.phase, current.prequeueId == id else { return }
+        warm?.phase = .ready(status)
     }
 
     /// Stops a resolve in flight (Menu on the loading art) and returns to the page underneath.
@@ -202,6 +221,7 @@ final class PlaybackCoordinator: ObservableObject {
         while Date() < deadline, warm?.titleID == titleID, warm?.profile == profile, warmGeneration == generation {
             do {
                 let status = try await api.prequeueStatus(id)
+                prequeues.note(status, titleID: titleID, profile: profile)
                 if status.status == "ready" {
                     log.notice("details prequeue \(id) ready: \(status.audioTracks?.count ?? 0) audio, "
                         + "\(status.subtitleTracks?.count ?? 0) subtitles")
@@ -231,7 +251,7 @@ final class PlaybackCoordinator: ObservableObject {
         if let prefetched, prefetched.key == request.prequeueKey, !prefetched.prequeueID.isEmpty {
             self.prefetched = nil
             do {
-                return try await awaitPrequeue(prefetched.prequeueID)
+                return try await awaitPrequeue(prefetched.prequeueID, titleID: request.title.titleID)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -244,7 +264,7 @@ final class PlaybackCoordinator: ObservableObject {
             self.warmed?.prequeueID = nil
             if let id = await pending.value {
                 do {
-                    return try await awaitPrequeue(id, expecting: request.episode)
+                    return try await awaitPrequeue(id, titleID: request.title.titleID, expecting: request.episode)
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
@@ -252,7 +272,7 @@ final class PlaybackCoordinator: ObservableObject {
                 }
             }
         }
-        return try await awaitPrequeue(try await startPrequeue(request).prequeueId)
+        return try await awaitPrequeue(try await startPrequeue(request).prequeueId, titleID: request.title.titleID)
     }
 
     /// Starts a prequeue; a picked quality preset the server refuses (400/403) is dropped and
@@ -304,11 +324,14 @@ final class PlaybackCoordinator: ObservableObject {
 
     /// Polls a prequeue until its stream is ready. With `episode`, gives up straight away if the
     /// prequeue is resolving a different one.
-    private func awaitPrequeue(_ id: String, expecting episode: PlaybackRequest.EpisodeInfo? = nil) async throws -> PrequeueStatus {
+    private func awaitPrequeue(_ id: String, titleID: String,
+                               expecting episode: PlaybackRequest.EpisodeInfo? = nil) async throws -> PrequeueStatus {
+        let profile = api.profileID
         let deadline = Date().addingTimeInterval(180)
         while Date() < deadline {
             try Task.checkCancellation()
             let status = try await api.prequeueStatus(id)
+            prequeues.note(status, titleID: titleID, profile: profile)
             if let episode, status.targetEpisode?.seasonNumber != episode.season
                 || status.targetEpisode?.episodeNumber != episode.episode {
                 throw APIError.notReady(String(localized: "Prequeue is for a different episode"))

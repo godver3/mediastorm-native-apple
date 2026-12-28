@@ -71,8 +71,8 @@ struct PlaybackRequest {
     var autoSwitchTried: Set<String> = []
     /// How many times Auto Switch has moved this playback.
     var autoSwitchCount = 0
-    /// Auto Switch: the prequeue the source this playback moved off came from, and the source it
-    /// moved to. Once that source plays, it's adopted into the prequeue so the next Play starts there.
+    /// The title's prequeue and the source Auto Switch or the viewer replaced its stream with.
+    /// Once that source plays, it's adopted into the prequeue so the next Play starts there.
     var migrationAdoption: MigrationAdoption?
     /// The playback speed picked in the player, carried into Up Next and a source switch (a new
     /// playback from the details page starts at 1x).
@@ -270,8 +270,10 @@ private func sizedArtworkURL(_ raw: String?, size: String) -> URL? {
     Artwork.url(raw, size: size)
 }
 
-/// A source Auto Switch moved to, to hand back to the prequeue it replaced.
+/// A source Auto Switch moved to or the viewer picked, to hand back to the prequeue it replaces.
 struct MigrationAdoption: @unchecked Sendable {
     let prequeueID: String
     let result: SourceResult
+    /// The viewer's own pick: adopted as soon as it plays, without Auto Switch's trial.
+    var byHand = false
 }
