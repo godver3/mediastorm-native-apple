@@ -1,6 +1,6 @@
 import UIKit
 
-/// The online-subtitle status line ("Searching for subtitles…", "Subtitles ready") in the
+/// A status line (online subtitles: "Searching for subtitles…"; the live player's recording) in the
 /// player's top-right corner (a phone: a small capsule centred under the top controls), over both
 /// routes' video and chrome. Passes touches and focus by.
 final class SubtitleStatusToast: UIView {
@@ -19,11 +19,12 @@ final class SubtitleStatusToast: UIView {
     #endif
 
     private let label = UILabel()
-    private let icon = UIImageView(image: UIImage(systemName: "captions.bubble"))
+    private let icon = UIImageView()
     private var hideWork: DispatchWorkItem?
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(symbol: String = "captions.bubble") {
+        super.init(frame: .zero)
+        icon.image = UIImage(systemName: symbol)
         isUserInteractionEnabled = false
         alpha = 0
         translatesAutoresizingMaskIntoConstraints = false

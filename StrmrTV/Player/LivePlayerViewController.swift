@@ -115,6 +115,8 @@ final class LivePlayerViewController: EnginePlayerViewController {
     var catchupTask: Task<Void, Never>?
     var catchupScheduleTask: Task<Void, Never>?
     lazy var scrub = LiveProgrammeScrub(channel: channel)
+    lazy var recorder = LiveChannelRecorder(channel: channel) // `+Record`
+    lazy var recordStatus = SubtitleStatusToast(symbol: "record.circle")
     #if os(iOS)
     // The phone's menu row over AVKit's chrome (`LivePlayer+Cast`).
     lazy var mobileControls = MobilePlayerControls(title: channel.name, subtitle: program?.title)
@@ -159,6 +161,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         installMobileLiveControls()
         cover.onClose = { [weak self] in self?.dismiss(animated: true) }
         #endif
+        startRecorder()
         bindEngine()
         telemetry.onDistress = { [weak self] in self?.noteHLSProofDistress($0) }
         telemetry.start()
@@ -472,6 +475,7 @@ final class LivePlayerViewController: EnginePlayerViewController {
         catchupTask?.cancel()
         catchupScheduleTask?.cancel()
         stopProgrammeBar()
+        recorder.stop()
         hlsProofTimer?.invalidate()
         directStartTimer?.invalidate()
         retuneRecoveryTimer?.invalidate()

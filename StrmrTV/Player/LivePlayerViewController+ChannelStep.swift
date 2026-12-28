@@ -51,6 +51,7 @@ extension LivePlayerViewController {
         catchupPrograms = []
         channel = next
         program = airing
+        recorder.setChannel(next)
         #if os(tvOS)
         LiveGuidePreview.active?.playerMoved(to: next)
         #endif

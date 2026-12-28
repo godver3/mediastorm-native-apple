@@ -106,7 +106,7 @@ extension LivePlayerViewController {
         let at = scrub.target ?? playhead
         guard let program = LiveCatchupRules.program(at: at, in: catchupPrograms) else {
             hud.setTitle(channel.name, subtitle: nil)
-            hud.setHeadline(LiveLineup.headline(channel))
+            hud.setHeadline(recordingHeadline(LiveLineup.headline(channel)))
             hud.update(position: 0, duration: 0, paused: isPaused)
             hud.setLive(airedFraction: nil, behind: max(0, now.timeIntervalSince(playhead)))
             return
@@ -115,14 +115,14 @@ extension LivePlayerViewController {
         hud.setTitle(program.title, subtitle: channel.name)
         // Behind live (the archive), what's on next says nothing about what's playing.
         let atLive = now.timeIntervalSince(playhead) < 60
-        hud.setHeadline(atLive ? LiveLineup.headline(channel) : (program.title, channel.name))
+        hud.setHeadline(recordingHeadline(atLive ? LiveLineup.headline(channel) : (program.title, channel.name)))
         hud.update(position: at.timeIntervalSince(program.start), duration: length, paused: isPaused)
         hud.setLive(airedFraction: now.timeIntervalSince(program.start) / length,
                     behind: max(0, now.timeIntervalSince(playhead)))
         #endif
     }
 
-    /// The row: Start Over and Go Live, then AVKit's items (Add Screen, Subtitles).
+    /// The row: the channel buttons, Record, Start Over and Go Live, then AVKit's items (Add Screen, Subtitles).
     func refreshProgrammeRow() {
         guard usesProgrammeBar else { return }
         #if os(iOS)
@@ -135,7 +135,7 @@ extension LivePlayerViewController {
             [weak self] _ in self?.programmeGoLive()
         }
         let leading: [UIMenuElement] = hasCatchupBar ? [startOver, goLive] : (timeshifting ? [goLive] : [])
-        hud.setMenus(channelStepItems + channelKeysSeekItems + leading + transportBarCustomMenuItems)
+        hud.setMenus(channelStepItems + channelKeysSeekItems + recordItems + leading + transportBarCustomMenuItems)
         #endif
     }
 

@@ -28,9 +28,10 @@ final class MobilePlayerControls: UIView {
     /// Everything that fades with the chrome; the skip button sits outside it.
     let chrome = UIView()
     let transport = MobileTransportView()
-    private let menuRow = UIStackView()
+    let menuRow = UIStackView()
     private var actionButton: UIButton?
     private var castButton: UIButton?
+    var recordButton: UIButton? // `+Record`
     private var channelButtons: [UIButton] = []
     /// The skip button's bottom: above AVKit's bottom bar (native route), or above the menu row.
     private var actionOverlayBottom: NSLayoutConstraint?
@@ -157,7 +158,7 @@ final class MobilePlayerControls: UIView {
 
     /// The TV's transport-bar menus as menu buttons: tap opens the menu.
     func setMenus(_ menus: [UIMenu]) {
-        let buttons = menuRow.arrangedSubviews.compactMap { $0 as? UIButton }.filter { $0 !== castButton && !channelButtons.contains($0) }
+        let buttons = menuRow.arrangedSubviews.compactMap { $0 as? UIButton }.filter { $0 !== castButton && $0 !== recordButton && !channelButtons.contains($0) }
         if buttons.count == menus.count {
             zip(buttons, menus).forEach { button, menu in
                 button.menu = menu

@@ -16053,6 +16053,16 @@
         }
       }
     },
+    "Record Anyway" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer quand même"
+          }
+        }
+      }
+    },
     "Record Current Program" : {
       "localizations" : {
         "fr" : {
@@ -16169,6 +16179,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrement"
+          }
+        }
+      }
+    },
+    "Recording “%@” until %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Recording “%1$@” until %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement de « %@ » jusqu’à %@."
           }
         }
       }
@@ -20138,6 +20164,16 @@
         }
       }
     },
+    "Stop Recording?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l’enregistrement ?"
+          }
+        }
+      }
+    },
     "Stop this recording? Video captured so far will be kept." : {
       "localizations" : {
         "fr" : {
@@ -20209,6 +20245,16 @@
       }
     },
     "Stream limit reached" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite de flux atteinte"
+          }
+        }
+      }
+    },
+    "Stream Limit Reached" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -21624,6 +21670,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce serveur n’enregistre pas les préférences sportives."
+          }
+        }
+      }
+    },
+    "This source has %lld of %lld streams in use. Recording opens one more, so it may fail or interrupt what you are watching." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This source has %1$lld of %2$lld streams in use. Recording opens one more, so it may fail or interrupt what you are watching."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette source utilise %lld flux sur %lld. L’enregistrement en ouvre un de plus : il peut échouer ou interrompre ce que vous regardez."
           }
         }
       }

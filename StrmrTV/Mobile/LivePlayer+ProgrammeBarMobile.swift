@@ -58,6 +58,7 @@ extension LivePlayerViewController {
     /// Start Over, Go Live and Add Screen in one menu, then the Subtitles menu when there is one.
     /// Cast has its own button (`setCastAction`), so it is left out of the shared items here.
     func refreshMobileProgrammeRow() {
+        mobileControls.recordButton?.isHidden = !recordable
         let startOver = UIAction(title: String(localized: "Start Over"), image: UIImage(systemName: "gobackward")) {
             [weak self] _ in self?.startOver()
         }

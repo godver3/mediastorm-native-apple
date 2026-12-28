@@ -49,6 +49,11 @@ extension LiveStore {
     /// The active recording overlapping `program` on the channel, else (without a programme) the
     /// one recording the channel now; a running one wins (Expo `findLiveRecording`).
     func recording(on channel: LiveChannel, during program: EPGProgram? = nil, now: Date = Date()) -> Recording? {
+        Self.activeRecording(in: recordings, on: channel, during: program, now: now)
+    }
+
+    static func activeRecording(in recordings: [Recording], on channel: LiveChannel, during program: EPGProgram? = nil,
+                                now: Date = Date()) -> Recording? {
         let matches = recordings.filter { r in
             guard r.channelId == channel.id, r.canCancel else { return false }
             if let program, program.stop > program.start { return r.startAt < program.stop && r.endAt > program.start }

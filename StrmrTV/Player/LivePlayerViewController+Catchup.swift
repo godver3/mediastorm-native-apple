@@ -88,6 +88,7 @@ extension LivePlayerViewController {
                 catchupArchive = LiveCatchupArchive(program: program, start: start, firstPosition: first)
                 timeshiftWindow = nil
                 applyTimeshiftMode()
+                refreshProgrammeRow()
                 setInfoPanel(title: program.title, subtitle: channel.name, description: program.description)
                 log.info("catch-up: archive from \(archive.offsetSeconds)s for \(archive.durationSeconds)s, starting at \(Int(first))s")
                 _ = try await engine.load(url: api.catchupStreamURL(archive, channel: channel, program: program),
