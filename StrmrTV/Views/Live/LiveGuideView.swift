@@ -133,9 +133,11 @@ struct LiveGuideView: View {
             if focus == nil { snapOnFocus = true } else { snapToNow() }
             if let closed = note.object as? LiveChannel { refocus(on: closed) }
         }
-        .onChange(of: focus) { _, new in
+        .onChange(of: focus) { old, new in
             if let target = refocusTarget, let new {
                 if new == target { refocusTarget = nil } else { focus = target; return }
+            } else if let old, let new, let target = aligned(from: old, to: new) {
+                focus = target
             }
             guard new != nil, snapOnFocus else { return }
             snapOnFocus = false
@@ -192,6 +194,18 @@ struct LiveGuideView: View {
 
     private func program(for id: GuideCellID, in channel: LiveChannel) -> EPGProgram? {
         cells(for: channel).first { $0.id == id }?.program
+    }
+
+    /// Up / down goes to the next row's cell at the time the cell it left starts. The focus engine
+    /// goes by the cells' centres instead: from a long programme it lands on a later one below.
+    /// Nil when focus is already there, or moved within its row.
+    private func aligned(from old: GuideCellID, to new: GuideCellID) -> GuideCellID? {
+        guard old.channel != new.channel,
+              let from = store.visibleChannels.first(where: { $0.id == old.channel }),
+              let to = store.visibleChannels.first(where: { $0.id == new.channel }) else { return nil }
+        let start = cells(for: from).first { $0.id == old }?.start ?? max(old.start, windowStart)
+        let target = GuideCell.at(start, in: cells(for: to))?.id
+        return target == new ? nil : target
     }
 
     /// Pages the window when focus is on the first / last cell of its row and the press
@@ -270,6 +284,11 @@ struct GuideCell: Identifiable {
     /// Clipped to the window.
     let start: Date
     let end: Date
+
+    /// The cell of a row that covers a time.
+    static func at(_ time: Date, in row: [GuideCell]) -> GuideCell? {
+        row.first { $0.start <= time && time < $0.end }
+    }
 
     /// The window's programmes, with gaps filled; gaps under five minutes are folded into
     /// the next programme so no sliver of a cell is left to focus.
