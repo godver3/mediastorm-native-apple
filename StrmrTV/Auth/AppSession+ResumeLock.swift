@@ -42,7 +42,8 @@ extension AppSession {
 
         if alwaysShowProfileSelector, profiles.count > 1, away > Self.resumePickerMinimumAway {
             print("[AppSession] resume after \(Int(away)) s: profile picker")
-            profilePickRequired = current.requiresPin
+            // Whoever is back may not be who left: Back must not open the last profile.
+            profilePickRequired = true
             Task { await switchProfile() }
         } else if current.requiresPin, away >= Self.resumePINExpiry {
             print("[AppSession] resume after \(Int(away)) s: PIN for \(current.name)")

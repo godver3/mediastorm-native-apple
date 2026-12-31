@@ -47,7 +47,7 @@ final class AppSession: ObservableObject {
     var challengeTask: (profileID: String, task: Task<Bool, Never>)?
     /// Resume lock state (`+ResumeLock`): when the app left the foreground, the server's
     /// `display.alwaysShowProfileSelector` as last read, and whether the picker may be backed
-    /// out of (not when it came up to re-check a PIN profile).
+    /// out of (not when it came up on resume, only from Settings).
     var backgroundedAt: Date?
     var alwaysShowProfileSelector = true
     var profilePickRequired = false
