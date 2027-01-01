@@ -8,12 +8,18 @@ enum Config {
     /// `POST /api/clients/register` so the backend's per-device settings and Active
     /// Streams can tell this client apart. Never rotated, including on sign-out.
     static let clientID: String = {
-        let key = "strmrtv.clientID"
-        if let existing = UserDefaults.standard.string(forKey: key) { return existing }
+        let old = UserDefaults.standard.string(forKey: clientIDKey)
+        let saved = SharedValue.clientID.lookup { old }
+        if let id = saved.string { return id }
+        if let old { return old }
         let fresh = "strmrtv-" + UUID().uuidString.lowercased()
-        UserDefaults.standard.set(fresh, forKey: key)
+        // Couldn't be read: this one is for now only, so the saved one comes back later.
+        if case .failed = saved { return fresh }
+        UserDefaults.standard.set(fresh, forKey: clientIDKey)
+        SharedValue.clientID.save(fresh)
         return fresh
     }()
+    static let clientIDKey = "strmrtv.clientID"
 
     static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"

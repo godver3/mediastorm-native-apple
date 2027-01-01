@@ -5765,6 +5765,16 @@
         }
       }
     },
+    "Couldn't read this device's saved server. Try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire le serveur enregistré sur cet appareil. Réessayez."
+          }
+        }
+      }
+    },
     "Couldn't start a guide refresh." : {
       "localizations" : {
         "fr" : {

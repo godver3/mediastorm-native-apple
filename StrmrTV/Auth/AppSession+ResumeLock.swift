@@ -14,6 +14,9 @@ extension AppSession {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.backgroundedAt == nil { self.backgroundedAt = Date() }
+                #if os(tvOS)
+                SharedSettingsSnapshot.save()
+                #endif
             }
         }
         center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in

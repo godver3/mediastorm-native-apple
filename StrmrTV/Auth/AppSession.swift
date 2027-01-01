@@ -100,9 +100,10 @@ final class AppSession: ObservableObject {
         if DebugPrefill.resetSession { forgetEverything(reason: "debug reset") }
         #endif
         await RemoteAccess.shared.retryUnreadablePairing()
+        let savedServer = await lookupSavedServerRetrying()
         if RemoteAccess.shared.pairing != nil {
             await startRemote()
-        } else if let saved = defaults.url(forKey: Key.serverURL) {
+        } else if let saved = savedServer.url {
             useServer(saved)
             #if os(iOS)
             // Home or away address from the cached network settings (Expo's getNetworkBasedUrl).
@@ -117,6 +118,8 @@ final class AppSession: ObservableObject {
             // Never unpair over a failed read: the code was taken off the DHT when it was
             // claimed, so a forgotten pairing can only come back with a new code.
             phase = .unavailable(String(localized: "Couldn't read this device's remote access pairing. Try again."))
+        } else if case .failed = savedServer {
+            phase = .unavailable(String(localized: "Couldn't read this device's saved server. Try again."))
         } else {
             // Keychain items outlive an uninstall; a token without a server is stale.
             forgetEverything(reason: "startup found no saved server or pairing")
@@ -171,7 +174,7 @@ final class AppSession: ObservableObject {
             defaults.removeObject(forKey: Key.autoProfileID)
         }
         useServer(url)
-        defaults.set(url, forKey: Key.serverURL)
+        saveServer(url)
         phase = api.session == nil ? .login : .starting
         if api.session != nil { await resumeSession() }
     }
@@ -195,7 +198,7 @@ final class AppSession: ObservableObject {
         await api.logout()
         defaults.removeObject(forKey: Key.lastProfileID)
         defaults.removeObject(forKey: Key.autoProfileID)
-        defaults.removeObject(forKey: Key.serverURL)
+        saveServer(nil)
         isRemote = true
         api.remoteCredential = RemoteAccess.shared.pairing?.credential
         useServer(url)
@@ -250,8 +253,8 @@ final class AppSession: ObservableObject {
 
     /// Try Again on the startup error: a remote launch that never connected starts over.
     func retryStartup() async {
-        // The pairing couldn't be read at launch: start over, which reads it again.
-        if RemoteAccess.shared.pairing == nil, RemoteAccess.shared.loadProblem != nil {
+        // The pairing or server couldn't be read at launch: start over, which reads them again.
+        if RemoteAccess.shared.pairing == nil, RemoteAccess.shared.loadProblem != nil || serverURL == nil {
             await start()
             return
         }
@@ -261,9 +264,6 @@ final class AppSession: ObservableObject {
     func changeServer() {
         phase = .server
     }
-
-    /// Whether "Change Server" can be backed out of: a server is in use, or a pairing is saved.
-    var canCancelServerChange: Bool { serverURL != nil || RemoteAccess.shared.pairing != nil }
 
     /// Back out of "Change Server" to wherever we were; paired but never connected, it tries again.
     func cancelServerChange() {
@@ -389,7 +389,7 @@ final class AppSession: ObservableObject {
 
     private func forgetEverything(reason: String) {
         leaveRemote(reason: reason)
-        defaults.removeObject(forKey: Key.serverURL)
+        saveServer(nil)
         defaults.removeObject(forKey: Key.lastProfileID)
         defaults.removeObject(forKey: Key.autoProfileID)
         api.forgetSession()

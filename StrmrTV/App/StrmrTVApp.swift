@@ -8,6 +8,9 @@ struct StrmrTVApp: App {
 
     init() {
         CrashReporter.install()
+        #if os(tvOS)
+        SharedSettingsSnapshot.save()
+        #endif
         // Registers the profile's last known settings before any view reads them.
         _ = ProfileUISettingsStore.shared
         MainThreadWatchdog.shared.start()
